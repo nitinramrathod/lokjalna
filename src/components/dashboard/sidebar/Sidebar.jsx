@@ -1,170 +1,172 @@
 "use client";
-
+import React from "react";
+import Link from "next/link";
+import Image from "next/image";
+import { usePathname } from "next/navigation";
 import {
-  category_icon,
-  collapse_icon,
-  create_icon,
-  expand_icon,
-  home_icon,
-  logout_icon,
-  news_paper_icon,
-  tag_icon,
-  users_icon,
-} from "@/assets/icons/dashboard.icon";
+  LayoutDashboard,
+  Newspaper,
+  PlusCircle,
+  FileText,
+  FolderKanban,
+  Tags,
+  Mail,
+  Users,
+  LogOut,
+  ChevronLeft,
+  ChevronRight,
+  X,
+} from "lucide-react";
 import { clearToken, clearUser } from "@/utils/helper/localStorage";
 import useAuth from "@/utils/helper/useAuth";
-import styled from "@emotion/styled";
-import Link from "next/link";
-import { usePathname } from "next/navigation";
-import { useState } from "react";
-import { Button } from "react-bootstrap";
-import UserAvatar from "./UserAvatar";
 import logo from "@/assets/images/full-logo.svg";
-import short_logo from "@/assets/images/short-logo.svg";
-import Image from "next/image";
+import shortLogo from "@/assets/images/short-logo.svg";
 
-const Wrapper = styled.nav`
-  display: flex;
-  gap: 15px;
-  flex-direction: column;
-  padding: 30px 20px;
-      background: linear-gradient(#e9f2ff, #83b9f1);
-  height: 100%;
-  transition: all 0.3s ease;
-
-  .link-wrapper {
-    display: flex;
-    flex-direction: column;
-    gap: 20px;
-    align-items: start;
-    height: 100%;
-  }
-
-  .collapse-button {
-    border: none;
-    background: transparent;
-    margin-bottom: 25px;
-
-    img{
-      width: auto;
-      height: 35px;
-    }
-  }
-
-`;
-const StyledLink = styled(Link)`
-  display: flex;
-  font-size: 16px;
-  text-decoration: none;
-  color: #2b2b2b;
-  font-weight: 500;
-  padding: 3px 10px;
-  transition: all 0.3s ease;
-  align-items: center;
-  gap: 10px;
-
-  .nav-text {
-    display: inline-block;
-    min-width: max-content;
-    transition: all 0.3s ease;
-  }
-
-  &:hover,
-  &.active {
-    color: #ff5121;
-  }
-`;
-
-
-
-const Sidebar = ({ collapsed, toggleSidebar }) => {
+export default function Sidebar({
+  collapsed,
+  toggleSidebar,
+  mobileOpen,
+  closeMobile,
+}) {
   const path = usePathname();
   const user = useAuth();
-  const isAdmin = user?.role == 'admin';
+  const isAdmin = user?.role === "admin";
 
-  const handleLogOut = ()=>{
+  const handleLogOut = () => {
     clearToken();
     clearUser();
     window.location.href = "/";
-  }
+  };
+
+  const navItems = [
+    { label: "Dashboard", href: "/dashboard", icon: LayoutDashboard, show: true },
+    { label: "News", href: "/dashboard/news", icon: Newspaper, show: true },
+    { label: "Create News", href: "/dashboard/news/add", icon: PlusCircle, show: true },
+    { label: "Articles", href: "/dashboard/articles", icon: FileText, show: true },
+    { label: "Categories", href: "/dashboard/categories", icon: FolderKanban, show: isAdmin },
+    { label: "Tags", href: "/dashboard/tags", icon: Tags, show: isAdmin },
+    { label: "Submissions", href: "/dashboard/submissions", icon: Mail, show: isAdmin },
+    { label: "Users", href: "/dashboard/users", icon: Users, show: isAdmin },
+  ];
+
+  const renderNavLinks = (isMobile = false) => (
+    <div className="flex flex-1 flex-col gap-1 overflow-y-auto px-3 py-4">
+      {navItems
+        .filter((item) => item.show)
+        .map((item) => {
+          const Icon = item.icon;
+          const isActive =
+            item.href === "/dashboard"
+              ? path === "/dashboard"
+              : path === item.href ||
+                (item.href !== "/dashboard/news/add" &&
+                  path.startsWith(`${item.href}/`) &&
+                  !path.startsWith("/dashboard/news/add"));
+
+          return (
+            <Link
+              key={item.href}
+              href={item.href}
+              onClick={isMobile ? closeMobile : undefined}
+              title={collapsed && !isMobile ? item.label : undefined}
+              className={`flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors ${
+                isActive
+                  ? "bg-brand text-white shadow-sm"
+                  : "text-ink-secondary hover:bg-paper-subtle hover:text-ink"
+              } ${collapsed && !isMobile ? "justify-center px-2" : ""}`}
+            >
+              <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
+              {(!collapsed || isMobile) && (
+                <span className="truncate">{item.label}</span>
+              )}
+            </Link>
+          );
+        })}
+    </div>
+  );
 
   return (
-    <Wrapper id="sidebar">
-      <div className="link-wrapper">
-        <button className="collapse-button" onClick={toggleSidebar}>
-          {collapsed ? <Image src={short_logo} alt="Jalna Lokjyot News"/> : <Image src={logo} alt="Jalna Lokjyot News"/>}
-        </button>
-        <StyledLink
-          className={path == "/dashboard" ? "active" : ""}
-          href={"/dashboard"}
-        >
-          <span className="material-symbols-outlined">dashboard</span>
-          <span className="nav-text">Dashboard</span>
-        </StyledLink>
-        <StyledLink
-          className={path == "/dashboard/news" ? "active" : ""}
-          href={"/dashboard/news"}
-        >
-          {news_paper_icon}
-          <span className="nav-text">News</span>
-        </StyledLink>
-        <StyledLink
-          className={path == "/dashboard/news/add" ? "active" : ""}
-          href={"/dashboard/news/add"}
-        >
-          {create_icon} <span className="nav-text">Create News</span>
-        </StyledLink>
-        <StyledLink
-          className={path == "/dashboard/articles" ? "active" : ""}
-          href={"/dashboard/articles"}
-        >
-          <span className="material-symbols-outlined">article</span>
-          <span className="nav-text">Articles</span>
-        </StyledLink>
-        
-        {isAdmin && (
-          <StyledLink
-            className={path == "/dashboard/categories" ? "active" : ""}
-            href={"/dashboard/categories"}
+    <>
+      {/* Desktop Sidebar */}
+      <aside
+        className={`hidden h-screen shrink-0 flex-col border-r border-rule bg-paper-card transition-all duration-200 lg:flex ${
+          collapsed ? "w-[72px]" : "w-64"
+        }`}
+      >
+        <div className="flex h-16 items-center justify-between border-b border-rule px-4">
+          <Link href="/dashboard" className="flex items-center overflow-hidden">
+            {collapsed ? (
+              <Image src={shortLogo} alt="Lokjyot" className="h-8 w-auto" />
+            ) : (
+              <Image src={logo} alt="Jalna Lokjyot" className="h-8 w-auto" />
+            )}
+          </Link>
+          <button
+            type="button"
+            onClick={toggleSidebar}
+            aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
+            className="flex h-7 w-7 items-center justify-center rounded-md border border-rule text-ink-muted hover:bg-paper-subtle hover:text-ink"
           >
-            <span className="material-symbols-outlined">
-category
-</span> <span className="nav-text">Categories</span>
-          </StyledLink>
-        )}
+            {collapsed ? (
+              <ChevronRight className="h-4 w-4" />
+            ) : (
+              <ChevronLeft className="h-4 w-4" />
+            )}
+          </button>
+        </div>
 
-        {isAdmin && (
-          <StyledLink
-            className={path == "/dashboard/tags" ? "active" : ""}
-            href={"/dashboard/tags"}
-          >
-            {tag_icon} <span className="nav-text">Tags</span>
-          </StyledLink>
-        )}
-        {isAdmin && (
-          <StyledLink
-            className={path == "/dashboard/submissions" ? "active" : ""}
-            href={"/dashboard/submissions"}
-          >
-           <span className="material-symbols-outlined">mail</span> <span className="nav-text">Submissions</span>
-          </StyledLink>
-        )}
+        {renderNavLinks(false)}
 
-        {isAdmin && (
-          <StyledLink
-            className={path == "/dashboard/users" ? "active" : ""}
-            href={"/dashboard/users"}
+        <div className="border-t border-rule p-3">
+          <button
+            type="button"
+            onClick={handleLogOut}
+            title={collapsed ? "Logout" : undefined}
+            className={`flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-red-600 transition-colors hover:bg-red-50 ${
+              collapsed ? "justify-center px-2" : ""
+            }`}
           >
-            {users_icon} <span className="nav-text">Users</span>
-          </StyledLink>
-        )}
-        <StyledLink href={"/"}>
-          {home_icon} <span className="nav-text">Home</span>
-        </StyledLink>
-      </div>
-      <UserAvatar handleLogOut={handleLogOut} user={user}/>
-    </Wrapper>
+            <LogOut className="h-4 w-4 shrink-0" aria-hidden="true" />
+            {!collapsed && <span>Logout</span>}
+          </button>
+        </div>
+      </aside>
+
+      {/* Mobile Sidebar Drawer */}
+      {mobileOpen && (
+        <div className="fixed inset-0 z-50 flex lg:hidden" role="dialog" aria-modal="true">
+          <div
+            onClick={closeMobile}
+            className="fixed inset-0 bg-ink/45 backdrop-blur-[1px]"
+          />
+          <aside className="relative z-10 flex h-full w-72 max-w-[85vw] flex-col bg-paper-card shadow-2xl">
+            <div className="flex h-16 items-center justify-between border-b border-rule px-4">
+              <Link href="/dashboard" onClick={closeMobile}>
+                <Image src={logo} alt="Jalna Lokjyot" className="h-8 w-auto" />
+              </Link>
+              <button
+                type="button"
+                onClick={closeMobile}
+                aria-label="Close menu"
+                className="flex h-9 w-9 items-center justify-center rounded-md text-ink-muted hover:bg-paper-subtle"
+              >
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+            {renderNavLinks(true)}
+            <div className="border-t border-rule p-3">
+              <button
+                type="button"
+                onClick={handleLogOut}
+                className="flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-red-600 hover:bg-red-50"
+              >
+                <LogOut className="h-4 w-4 shrink-0" />
+                <span>Logout</span>
+              </button>
+            </div>
+          </aside>
+        </div>
+      )}
+    </>
   );
-};
-
-export default Sidebar;
+}

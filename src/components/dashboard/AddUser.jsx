@@ -1,23 +1,57 @@
-import { getUserDetail, postTag, postUser, updateUser } from "@/utils/services/dashboard.services";
+"use client";
 import React, { useEffect, useRef, useState } from "react";
-import { Button, Col, Form, Row, Spinner } from "react-bootstrap";
-import SingleSelect from "../form/SingleSelect";
-import Input from "../form/Input";
-import ImageInput from "../form/ImageInput";
+import Input from "@/components/form/Input";
+import ImageInput from "@/components/form/ImageInput";
+import SingleSelect from "@/components/form/SingleSelect";
+import Button from "@/components/ui/Button";
 import { transformToOptions } from "@/utils/helper/transformToOptions";
+import {
+  getUserDetail,
+  postUser,
+  updateUser,
+} from "@/utils/services/dashboard.services";
 
-const AddUser = ({ callback, id, handleClose }) => {
+const USER_ROLES = [
+  { label: "Admin", value: "admin" },
+  { label: "Publisher", value: "publisher" },
+];
+
+export default function AddUser({ callback, id, handleClose }) {
   const [data, setData] = useState({});
   const [errors, setErrors] = useState({});
   const [loading, setLoading] = useState(false);
   const fileInputRef = useRef(null);
 
-  const handleSubmit = () => {
-    const formData = new FormData();
-    setLoading(true);
+  useEffect(() => {
+    if (!id) {
+      setData({});
+      return;
+    }
+    getUserDetail(id)
+      .then((res) => {
+        const { email, name, role, mobile, image, bio } = res?.data?.data || {};
+        setData({
+          email,
+          name,
+          role: transformToOptions(role),
+          mobile,
+          image,
+          bio,
+        });
+      })
+      .catch((err) => {
+        console.error("Error fetching user detail:", err);
+      });
+  }, [id]);
 
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    setLoading(true);
+    setErrors({});
+
+    const formData = new FormData();
     for (const [key, value] of Object.entries(data)) {
-      if (value !== null && value !== undefined) {
+      if (value !== null && value !== undefined && key !== "role") {
         formData.append(key, value);
       }
     }
@@ -26,163 +60,118 @@ const AddUser = ({ callback, id, handleClose }) => {
       formData.set("role", data.role.value);
     }
 
-    const file = fileInputRef.current.files[0];
+    const file = fileInputRef.current?.files?.[0];
     if (file) {
-      formData.append('image', file);
+      formData.append("image", file);
     }
 
-    let saveUser = id ? updateUser : postUser
+    const saveUser = id ? updateUser : postUser;
 
-    saveUser(formData, id)
-      .then((res) => {
-        setLoading(false);
-        setErrors("");
-        if (callback) callback();
-        if (handleClose) handleClose();
-      })
-      .catch((err) => {
-        const errors = err.response.data.errors;
-        setLoading(false);
-        setErrors(errors);
-        console.error("Error creating user:", err);
-      });
+    try {
+      await saveUser(formData, id);
+      if (callback) callback();
+      if (handleClose) handleClose();
+    } catch (err) {
+      const apiErrors = err?.response?.data?.errors || {};
+      setErrors(apiErrors);
+      console.error("Error saving user:", err);
+    } finally {
+      setLoading(false);
+    }
   };
 
   const handleInputChange = (e) => {
-    setData({ ...data, [e.target.name]: e.target.value });
+    setData((prev) => ({ ...prev, [e.target.name]: e.target.value }));
   };
-
-  const handleDropdownChange = (e, name) => {
-    setData((prev) => ({
-      ...prev,
-      [name]: e,
-    }));
-  };
-
-  const USER_ROLE = [
-    { label: "Admin", value: "admin" },
-    { label: "Publisher", value: "publisher" },
-  ];
-
-  useEffect(() => {
-    if (id) {
-      getUserDetail(id).then(res=>{
-        debugger;
-        let {email, name, role, mobile, image, bio} = res?.data?.data;    
-        role = transformToOptions(role);    
-        setData({email, name, role, mobile, image, bio})
-
-      }).catch(err=>{
-        console.log('err', err)
-      })
-    }
-  }, [id]);
-
-  console.log('data', data)
-
 
   return (
-    <div>
-      <Col className="pb-4">
-        <ImageInput
-          onChange={handleInputChange}
-          innerRef={fileInputRef}
-          id="image"
-          name="image"
-          label="Image"
-          placeholder="Enter Image"
-          src={data.image }
-          error={errors?.name}
-        />
-      </Col>
-      <Col className="pb-4">
-        <Input
-          onChange={handleInputChange}
-          value={data?.name || ""}
-          type="text"
-          id="name"
-          name="name"
-          label="Name"
-          placeholder="Enter Name"
-          error={errors?.name}
-        />
-      </Col>
-      <Col className="pb-4">
-        <Input
-          onChange={handleInputChange}
-          value={data?.email || ""}
-          type="email"
-          id="email"
-          name="email"
-          label="Email"
-          placeholder="Enter email"
-          error={errors?.email}
-        />
-      </Col>
-      <Col className="pb-4">
-        <Input
-          onChange={handleInputChange}
-          value={data?.mobile || ""}
-          type="tel"
-          id="mobile"
-          name="mobile"
-          label="Mobile"
-          placeholder="Enter mobile"
-          error={errors?.mobile}
-        />
-      </Col>
-      <Col className="mb-4">
-        <SingleSelect
-          label={"Role"}
-          id={"Role"}
-          value={data?.role}
-          onChange={(e) => handleDropdownChange(e, "role")}
-          options={USER_ROLE}
-          error={errors?.role}
-        />
-      </Col>
-      <Col className="mb-4">
-        <Input
-          onChange={handleInputChange}
-          value={data?.bio || ""}
-          type="text"
-          as="textarea"
-          name="bio"
-          label="Bio"
-          placeholder="Enter bio"
-          error={errors?.bio}
-        />
-      </Col>
-      <Col className="mb-4">
+    <form onSubmit={handleSubmit} className="space-y-4">
+      <ImageInput
+        innerRef={fileInputRef}
+        id="user-image"
+        name="image"
+        label="Profile Photo"
+        placeholder="Upload avatar"
+        src={data?.image}
+        error={errors?.image}
+      />
+
+      <Input
+        onChange={handleInputChange}
+        value={data?.name || ""}
+        type="text"
+        id="user-name"
+        name="name"
+        label="Full Name"
+        placeholder="Enter name"
+        error={errors?.name}
+      />
+
+      <Input
+        onChange={handleInputChange}
+        value={data?.email || ""}
+        type="email"
+        id="user-email"
+        name="email"
+        label="Email Address"
+        placeholder="Enter email"
+        error={errors?.email}
+      />
+
+      <Input
+        onChange={handleInputChange}
+        value={data?.mobile || ""}
+        type="tel"
+        id="user-mobile"
+        name="mobile"
+        label="Mobile Number"
+        placeholder="Enter mobile"
+        error={errors?.mobile}
+      />
+
+      {!id && (
         <Input
           onChange={handleInputChange}
           value={data?.password || ""}
-          type="text"
-          id="password"
+          type="password"
+          id="user-password"
           name="password"
           label="Password"
-          placeholder="Enter password"
+          placeholder="Set initial password"
           error={errors?.password}
         />
-      </Col>
-      <Col className="mb-4">
-        <Input
-          onChange={handleInputChange}
-          value={data?.confirm_password || ""}
-          type="password"
-          id="confirm_password"
-          name="confirm_password"
-          label="Confirm Password"
-          placeholder="Enter confirm password"
-          error={errors?.confirm_password}
-        />
-      </Col>
+      )}
 
-      <Button disabled={loading} onClick={handleSubmit} className="px-5 ">
-        {loading ? <Spinner animation="border" size="sm" /> : "Save"}
-      </Button>
-    </div>
+      <SingleSelect
+        label="Role"
+        id="user-role"
+        name="role"
+        value={data?.role}
+        onChange={(selected) => setData((prev) => ({ ...prev, role: selected }))}
+        options={USER_ROLES}
+        error={errors?.role}
+      />
+
+      <Input
+        onChange={handleInputChange}
+        value={data?.bio || ""}
+        as="textarea"
+        name="bio"
+        id="user-bio"
+        label="Bio"
+        placeholder="Short journalist bio"
+        rows={3}
+        error={errors?.bio}
+      />
+
+      <div className="flex items-center justify-end gap-2 pt-3">
+        <Button type="button" variant="outline" onClick={handleClose}>
+          Cancel
+        </Button>
+        <Button type="submit" loading={loading}>
+          {id ? "Update User" : "Create User"}
+        </Button>
+      </div>
+    </form>
   );
-};
-
-export default AddUser;
+}

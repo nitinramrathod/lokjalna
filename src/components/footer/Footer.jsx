@@ -1,15 +1,9 @@
 import React from "react";
-import Wrapper, {
-  BottomLinks,
-  MainContentWrapper,
-  SocialMediaWrapper,
-  TermAndCondition,
-} from "./footer.styled";
-import { Container } from "react-bootstrap";
 import Link from "next/link";
-import navigationLinks from "@/utils/constants/navigation-links.constant";
 import Image from "next/image";
-import logo from "@/assets/images/full-logo-white.svg";
+import Container from "@/components/ui/Container";
+import navigationLinks from "@/utils/constants/navigation-links.constant";
+import logoWhite from "@/assets/images/full-logo-white.svg";
 import {
   facebook_icon,
   instagram_icon,
@@ -17,44 +11,105 @@ import {
   x_icon,
 } from "@/assets/icons/social-media.icon";
 
-const Footer = () => {
-  return (
-    <Wrapper>
-      <Container>
-        <MainContentWrapper>
-          <Image className="logo" src={logo} alt="Jalna Lokjyot News"></Image>
+export default function Footer() {
+  const currentYear = new Date().getFullYear();
 
-          <div className="link-wrapper">
-            {navigationLinks?.map((link, index) => (
-              <BottomLinks key={link?.href + index} href={link?.href}>
-                {link?.name}
-              </BottomLinks>
-            ))}
+  return (
+    <footer className="border-t-2 border-brand bg-[#14161B] text-zinc-300">
+      <Container className="py-12 lg:py-14">
+        <div className="grid grid-cols-1 gap-10 md:grid-cols-12">
+          {/* Brand Column */}
+          <div className="space-y-4 md:col-span-5">
+            <Link href="/" className="inline-block">
+              <Image
+                src={logoWhite}
+                alt="जालना लोकज्योत"
+                className="h-10 w-auto"
+              />
+            </Link>
+            <p className="max-w-sm text-sm leading-relaxed text-zinc-400">
+              जालना लोकज्योत —{" "}
+              <span className="font-semibold text-red-400">
+                सत्याची ज्योत, जालन्याचा आवाज!
+              </span>{" "}
+              स्वतंत्र, पारदर्शक आणि लोकहितासाठी कार्य करणारे मराठी व इंग्रजी डिजिटल वृत्तपत्र.
+            </p>
+            <div className="flex items-center gap-2.5 pt-1">
+              {[
+                { label: "X (Twitter)", icon: x_icon, href: "https://x.com" },
+                { label: "Facebook", icon: facebook_icon, href: "https://facebook.com" },
+                { label: "Instagram", icon: instagram_icon, href: "https://instagram.com" },
+                { label: "WhatsApp", icon: whatsapp_icon, href: "https://whatsapp.com" },
+              ].map((social) => (
+                <a
+                  key={social.label}
+                  href={social.href}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label={social.label}
+                  className="flex h-9 w-9 items-center justify-center rounded-full border border-zinc-800 bg-zinc-900 text-zinc-300 transition-colors hover:border-brand hover:bg-brand hover:text-white [&_svg]:h-4 [&_svg]:w-4 [&_svg]:fill-current"
+                >
+                  {social.icon}
+                </a>
+              ))}
+            </div>
           </div>
 
-          <SocialMediaWrapper>
-            <a href="/" target="_blank" rel="noopener noreferrer">
-              {x_icon}
-            </a>
-            <a href="/" target="_blank" rel="noopener noreferrer">
-              {facebook_icon}
-            </a>
-            <a href="/" target="_blank" rel="noopener noreferrer">
-              {instagram_icon}
-            </a>
-            <a href="/" target="_blank" rel="noopener noreferrer">
-              {whatsapp_icon}
-            </a>
-          </SocialMediaWrapper>
-        </MainContentWrapper>
+          {/* Two-Column Navigation */}
+          <div className="md:col-span-4">
+            <h3 className="mb-4 border-b border-zinc-800 pb-2 text-xs font-bold uppercase tracking-wider text-white">
+              Navigation
+            </h3>
+            <ul className="grid grid-cols-2 gap-x-6 gap-y-3 text-sm">
+              {navigationLinks.map((link) => (
+                <li key={link.href}>
+                  <Link
+                    href={link.href}
+                    className="inline-flex items-center gap-1.5 font-medium text-zinc-300 transition-colors hover:text-red-400"
+                  >
+                    <span className="h-1.5 w-1.5 rounded-full bg-brand" aria-hidden="true" />
+                    {link.name}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </div>
 
-        <TermAndCondition>
-          <Link href={"/privacy-policy"}>Privacy Policy</Link>
-          <Link href={"/term-and-condition"}>Term and condition</Link>
-        </TermAndCondition>
+          {/* Newsroom CTA */}
+          <div className="md:col-span-3">
+            <div className="rounded-xl border border-zinc-700/80 bg-[#1C1F26] p-5">
+              <h3 className="text-xs font-bold uppercase tracking-wider text-white">
+                Newsroom &amp; Tips
+              </h3>
+              <p className="mt-2 text-xs leading-relaxed text-zinc-400">
+                Have a local story, civic issue, or want to contribute as a
+                journalist? Reach out to our editorial desk.
+              </p>
+              <Link
+                href="/contact-us"
+                className="mt-4 inline-flex w-full items-center justify-center rounded-md bg-brand px-4 py-2.5 text-xs font-semibold text-white transition-colors hover:bg-brand-hover"
+              >
+                Contact Editorial Desk
+              </Link>
+            </div>
+          </div>
+        </div>
+
+        <div className="mt-10 flex flex-col items-center justify-between gap-4 border-t border-zinc-800/80 pt-6 text-xs text-zinc-500 sm:flex-row">
+          <p>© {currentYear} जालना लोकज्योत (Jalna Lokjyot). All rights reserved.</p>
+          <div className="flex items-center gap-6">
+            <Link href="/about-us" className="transition-colors hover:text-zinc-300">
+              Editorial Policy
+            </Link>
+            <Link href="/our-writers" className="transition-colors hover:text-zinc-300">
+              Our Writers
+            </Link>
+            <Link href="/contact-us" className="transition-colors hover:text-zinc-300">
+              Contact
+            </Link>
+          </div>
+        </div>
       </Container>
-    </Wrapper>
+    </footer>
   );
-};
-
-export default Footer;
+}

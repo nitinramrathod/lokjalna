@@ -1,12 +1,11 @@
-
+import React, { Suspense } from "react";
 import Navigation from "../../components/navigation/Navigation";
 import Footer from "@/components/footer/Footer";
 
 export const metadata = {
   title: {
-    default: 'जालना लोकज्योत | सत्याची ज्योत, जालन्याचा आवाज!',
-    template: '%s | जालना लोकज्योत',
-    // absolute: '...',
+    default: "जालना लोकज्योत | सत्याची ज्योत, जालन्याचा आवाज!",
+    template: "%s | जालना लोकज्योत",
   },
   description:
     "जालना लोकज्योत - सत्याची ज्योत आणि जालन्याचा आवाज! तुमच्या शहरातील सत्य, बातम्या आणि महत्त्वाच्या घडामोडींसाठी भेट द्या.",
@@ -48,15 +47,14 @@ export const metadata = {
   },
 };
 
-
-export default function RootLayout({ children }) {
+export default function WebsiteLayout({ children }) {
   return (
-    <div className='website-wrapper'>
-      {/* <Suspense fallback={<div>Loading writers...</div>}> */}
-      <Navigation />
-      {children}
+    <div className="flex min-h-screen flex-col bg-paper">
+      <Suspense fallback={<div className="h-16 border-b border-rule bg-paper-card sm:h-[72px]" />}>
+        <Navigation />
+      </Suspense>
+      <main className="flex-1">{children}</main>
       <Footer />
-      {/* </Suspense> */}
     </div>
   );
 }

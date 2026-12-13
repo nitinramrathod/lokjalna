@@ -1,111 +1,89 @@
-"use client"
-import { trash_icon } from '@/assets/icons/dashboard.icon';
-import AddTag from '@/components/dashboard/AddTag';
-import DeleteButton from '@/components/dashboard/common';
-import Offcanvas from '@/components/dashboard/offcanvas/Offcanvas';
-import Table from '@/components/dashboard/table/Table';
-import { deleteTag, fetchTags } from '@/utils/services/dashboard.services';
-import React, { useEffect, useState } from 'react'
+"use client";
+import React, { useEffect, useState } from "react";
+import AddTag from "@/components/dashboard/AddTag";
+import DeleteButton from "@/components/dashboard/common";
+import Offcanvas from "@/components/dashboard/offcanvas/Offcanvas";
+import Table from "@/components/dashboard/table/Table";
+import { deleteTag, fetchTags } from "@/utils/services/dashboard.services";
 
-const TAGS_HEADER = [
-    {
-        title: "Sr. No.",
-        minWidth: "70px"
-    },
-    {
-        title: "Name",
-        minWidth: "130px"
-    },
-    {
-        title: "Id",
-        minWidth: "90px"
-    },
-    {
-        title: "Created On",
-        minWidth: "130px"
-    },
-    {
-        title: "Action",
-        minWidth: "90px"
+const HEADER = [
+  { title: "Sr. No.", minWidth: "70px" },
+  { title: "Name", minWidth: "160px" },
+  { title: "ID", minWidth: "160px" },
+  { title: "Created On", minWidth: "120px" },
+  { title: "Action", minWidth: "90px" },
+];
+
+export default function TagsList() {
+  const [data, setData] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [show, setShow] = useState(false);
+
+  const fetchData = async () => {
+    try {
+      const res = await fetchTags();
+      setData(res?.data?.data || []);
+    } catch (error) {
+      console.error("Error fetching tags:", error);
+    } finally {
+      setLoading(false);
     }
-]
+  };
 
-const NewsList = () => {
-    const [data, setData] = useState([]);
-    const [loading, setLoading] = useState(true);
-    const [show, setShow] = useState(false);
+  useEffect(() => {
+    fetchData();
+  }, []);
 
-    const fetchData = async () => {
-        try {
-            const [categoryRes] = await Promise.all([
-                fetchTags(),
-            ]);
-
-            setData(categoryRes?.data?.data);
-            setLoading(false);
-
-        } catch (error) {
-            setLoading(false);
-
-            console.error("Error fetching dropdown data:", error);
-        }
-    };
-
-    useEffect(() => {
-        fetchData();
-    }, [])
-
-    const showCanvas = () => setShow(true);
-    const hideCanvas = () => setShow(false);
-
-    const addButton = {
-        type: "button",
-        text: "Create Tag",
-        onClick: showCanvas
+  const handleDelete = async (id) => {
+    try {
+      await deleteTag(id);
+      fetchData();
+    } catch (err) {
+      console.error("Error deleting tag:", err);
     }
+  };
 
-    const handleDelete = (id) => {
-        deleteTag(id).then(res => {
-            console.log('res', res)
-            fetchData();
+  const formatShortDate = (val) => {
+    if (!val) return "--";
+    const d = new Date(val);
+    return isNaN(d.getTime()) ? "--" : d.toISOString().split("T")[0];
+  };
 
-        }).catch(err => {
-            console.log('err', err)
+  return (
+    <>
+      <Table
+        loading={loading}
+        title="Tags"
+        subtitle="Manage topic tags for filtering and SEO"
+        header={HEADER}
+        columns={HEADER.length}
+        noDataFound={!loading && data.length === 0}
+        addButton={{
+          type: "button",
+          text: "Create Tag",
+          onClick: () => setShow(true),
+        }}
+      >
+        {data.map((item, index) => (
+          <tr key={item?._id || index} className="hover:bg-paper/70">
+            <td className="font-medium text-ink-muted">{index + 1}</td>
+            <td className="font-semibold text-ink">{item?.name || "--"}</td>
+            <td className="font-mono text-xs text-ink-muted">{item?._id}</td>
+            <td className="tabular-nums">{formatShortDate(item?.createdAt)}</td>
+            <td>
+              <DeleteButton onClick={() => handleDelete(item?._id)} />
+            </td>
+          </tr>
+        ))}
+      </Table>
 
-        })
-    }
-
-
-    return (<>
-        <Table
-            addButton={addButton}
-            loading={loading}
-            title="Tags List"
-            header={TAGS_HEADER}
-        >
-
-            {data?.map((item, index) => (<tr key={item?._id}>
-                <td>{index + 1}</td>
-                <td>{item?.name || "--"}</td>
-                <td>{item?._id}</td>
-                <td>{new Date(item?.createdAt)?.toISOString()?.split("T")[0] || "--"}</td>
-                <td className='text-center' onClick={(e)=>handleDelete(item?._id)}><DeleteButton /></td>
-            </tr>))}
-
-        </Table>
-
-
-        <Offcanvas
-            show={show}
-            handleClose={hideCanvas}
-            title='Create Category'
-        >
-            <AddTag handleClose={hideCanvas} callback={fetchData} />
-        </Offcanvas>
-
-
+      <Offcanvas
+        show={show}
+        handleClose={() => setShow(false)}
+        title="Create Tag"
+      >
+        <AddTag handleClose={() => setShow(false)} callback={fetchData} />
+      </Offcanvas>
     </>
-    )
+  );
 }
-
-export default NewsList

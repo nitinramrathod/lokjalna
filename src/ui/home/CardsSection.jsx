@@ -1,39 +1,29 @@
-"use client";
 import React from "react";
-import "swiper/css";
-import "swiper/css/pagination";
-import { Container } from "react-bootstrap";
-import styled from "@emotion/styled";
-import { SectionHeading } from "./home.styled";
-import { Card } from "./SliderSection";
+import Container from "@/components/ui/Container";
+import SectionHeader from "@/components/news/SectionHeader";
+import NewsCard from "@/components/news/NewsCard";
+import { StaggerGrid, StaggerItem } from "@/components/ui/MotionPrimitives";
 
-const Wrapper = styled.section`
-  margin-bottom: 60px;
+export default function CardsSection({
+  section_name = "Latest News",
+  subtitle,
+  href,
+  data = [],
+}) {
+  if (!data || data.length === 0) return null;
 
-  .card-wrapper {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
-    gap: 20px;
-  }
-
-  @media (min-width: 1200px) {
-    margin-bottom: 80px;
-  }
-`;
-
-const CardsSection = ({ section_name = "no name", data }) => {
   return (
-    <Wrapper>
+    <section className="py-8 sm:py-10">
       <Container>
-        <SectionHeading>{section_name}</SectionHeading>
-        <div className="card-wrapper">
-          {data?.map((item, index) => (
-            <Card key={item?._id + index} data={item} />
+        <SectionHeader title={section_name} subtitle={subtitle} href={href} />
+        <StaggerGrid className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
+          {data.map((item, index) => (
+            <StaggerItem key={item?._id || index}>
+              <NewsCard data={item} />
+            </StaggerItem>
           ))}
-        </div>
+        </StaggerGrid>
       </Container>
-    </Wrapper>
+    </section>
   );
-};
-
-export default CardsSection;
+}

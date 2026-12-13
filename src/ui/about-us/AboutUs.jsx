@@ -1,130 +1,150 @@
-'use client'
-import styled from '@emotion/styled';
-import Image from 'next/image';
-import React from 'react'
-import { Container } from 'react-bootstrap'
+import React from "react";
+import Image from "next/image";
+import Link from "next/link";
+import { ShieldCheck, Scale, Users, HeartHandshake } from "lucide-react";
+import Container from "@/components/ui/Container";
+import Badge from "@/components/ui/Badge";
 
+const values = [
+  {
+    icon: ShieldCheck,
+    title: "सत्य आणि तथ्यांवर आधारित पत्रकारिता",
+    desc: "निष्पक्ष पडताळणी आणि विश्वसनीय स्त्रोतांच्या आधारे बातम्यांचे सादरीकरण.",
+  },
+  {
+    icon: Scale,
+    title: "स्वतंत्र व निर्भीड भूमिका",
+    desc: "कोणत्याही राजकीय पक्ष किंवा दबावापासून मुक्त, केवळ जनहिताला प्राधान्य.",
+  },
+  {
+    icon: Users,
+    title: "ग्रामीण आवाजाला व्यासपीठ",
+    desc: "शहरासोबतच ग्रामीण व उपेक्षित भागातील प्रश्नांना मुख्य प्रवाहात स्थान.",
+  },
+  {
+    icon: HeartHandshake,
+    title: "वाचकांशी प्रामाणिक बांधिलकी",
+    desc: "पारदर्शक, जबाबदार आणि लोकसहभागातून घडणारी पत्रकारिता.",
+  },
+];
 
-const Section = styled.section`
-  margin-bottom: 2rem;
-`;
-const Wrapper = styled.section`
-    margin-bottom: 5rem;
-    padding-top: 1rem;
-`;
-
-export const Title = styled.h2`
-  font-size: 1.7rem;
-  color: #2c3e50;
-  margin-bottom: 2rem;
-  position: relative;
-  padding-left: 15px;
-
-
-  &::after {
-    content: '';
-    position: absolute;
-    left: 0;
-    width: 5px;
-    height: 100%;
-    background-color: #1a73e8;
-  }
-`;
-
-const Paragraph = styled.p`
-  font-size: 1rem;
-  color: #333;
-  line-height: 2rem;
-`;
-
-const Highlight = styled.span`
-  font-weight: bold;
-  color: #1a73e8;
-`;
-
-
-const FounderSection = styled.div`
-  display: flex;
-  flex-direction: row;
-  gap: 1.5rem;
-  align-items: flex-start;
-  margin-bottom: 2rem;
-
-  @media (max-width: 768px) {
-    flex-direction: column;
-    align-items: center;
-  }
-`;
-
-const FounderImage = styled.div`
-  flex-shrink: 0;
-  border-radius: 12px;
-  overflow: hidden;
-  width: 200px;
-  height: 250px;
-`;
-
-const FounderInfo = styled.div`
-  flex-grow: 1;
-`;
-
-function AboutUs() {
+export default function AboutUs() {
   return (
-    <Wrapper>
+    <div className="py-10 sm:py-14">
+      <Container>
+        {/* Editorial Intro */}
+        <section className="mx-auto max-w-4xl border-b border-rule pb-10">
+          <Badge tone="brand-soft" className="mb-3">
+            About जालना लोकज्योत
+          </Badge>
+          <h1 className="font-serif text-3xl font-bold tracking-tight text-ink sm:text-4xl">
+            आमच्याविषयी — सत्याची ज्योत, जालन्याचा आवाज!
+          </h1>
+          <div className="mt-6 space-y-4 text-base leading-relaxed text-ink-secondary sm:text-lg">
+            <p>
+              <strong className="text-brand">जालना लोकज्योत</strong> ही एक स्वतंत्र,
+              पारदर्शक आणि लोकहितासाठी कार्य करणारी मराठी न्यूज वेबसाईट आहे. आमचे ध्येय
+              म्हणजे सत्य, विवेचनात्मक आणि जबाबदारीने पत्रकारिता लोकांपर्यंत पोहोचवणे.
+            </p>
+            <p>
+              डिजिटल युगात लोकांना खऱ्या, बिनधास्त आणि विश्लेषणात्मक बातम्यांची गरज आहे.{" "}
+              <strong className="text-brand">जालना लोकज्योत</strong> या माध्यमातून
+              आम्ही समाजातील महत्त्वाच्या घटना, राजकारण, समाजकारण, ग्रामीण समस्या, आणि
+              लोकजीवनाशी निगडित मुद्दे आपल्या मातृभाषेत पोहोचवतो.
+            </p>
+          </div>
+        </section>
 
-    
-    <Container>
-      <Section>
-        <Title>आमच्याविषयी</Title>
-        <Paragraph>
-          <Highlight>जालना लोकज्योत </Highlight> ही एक स्वतंत्र, पारदर्शक आणि लोकहितासाठी कार्य करणारी मराठी न्यूज वेबसाईट आहे. आमचे ध्येय म्हणजे सत्य, विवेचनात्मक आणि जबाबदारीने पत्रकारिता लोकांपर्यंत पोहोचवणे.
-        </Paragraph>
-        <Paragraph>
-          डिजिटल युगात लोकांना खऱ्या, बिनधास्त आणि विश्लेषणात्मक बातम्यांची गरज आहे. <Highlight>जालना लोकज्योत </Highlight> या माध्यमातून आम्ही समाजातील महत्त्वाच्या घटना, राजकारण, समाजकारण, ग्रामीण समस्या, आणि लोकजीवनाशी निगडित मुद्दे आपल्या मातृभाषेत पोहोचवतो.
-        </Paragraph>
-      </Section>
+        {/* Founder Spotlight */}
+        <section className="mx-auto max-w-4xl border-b border-rule py-12">
+          <h2 className="mb-6 font-serif text-2xl font-bold text-ink sm:text-3xl">
+            संस्थापकाबद्दल
+          </h2>
+          <div className="flex flex-col gap-6 rounded-xl border border-rule bg-paper-card p-6 shadow-editorial sm:flex-row sm:items-start sm:p-8">
+            <div className="relative h-64 w-52 shrink-0 self-center overflow-hidden rounded-lg bg-paper-subtle sm:self-start">
+              <Image
+                src="/images/about-us/ram-pratap-rathod.jpg"
+                alt="Ram Pratap Rathod"
+                fill
+                sizes="208px"
+                className="object-cover"
+              />
+            </div>
+            <div className="space-y-4 text-base leading-relaxed text-ink-secondary">
+              <div>
+                <h3 className="font-serif text-xl font-bold text-ink">
+                  राम प्रताप राठोड
+                </h3>
+                <p className="text-xs font-semibold uppercase tracking-wider text-brand">
+                  संस्थापक, जालना लोकज्योत
+                </p>
+              </div>
+              <p>
+                <strong className="text-ink">राम राठोड</strong> हे{" "}
+                <strong className="text-brand">जालना लोकज्योत</strong> या बातमी
+                संस्थेचे संस्थापक असून, ते अंबड, जिल्हा जालना येथील रहिवासी आहेत. ते
+                मठातांडा-दाढेगाव सहकारी संस्थेचे उपाध्यक्ष म्हणूनही कार्यरत असून,
+                ग्रामीण भागातील शेतकरी, तरुण आणि सामान्य जनतेसाठी कार्य करण्याची त्यांची
+                सातत्यपूर्ण तळमळ आहे.
+              </p>
+              <p>
+                शेतकऱ्यांच्या समस्या, त्यांचे हक्क, बाजार व्यवस्थापन आणि शाश्वत शेती
+                यांसाठी राम राठोड यांनी अनेक सामाजिक उपक्रम राबवले आहेत. त्यांच्या
+                नेतृत्वामुळे जालना लोकज्योत ही फक्त बातमी संस्था न राहता, समाजाच्या
+                बाजूने उभी राहणारी चळवळ बनली आहे.
+              </p>
+              <blockquote className="border-l-4 border-brand bg-paper-subtle px-4 py-3 text-sm italic text-ink">
+                &ldquo;जनतेच्या आवाजाला वाट करून देणे आणि सत्याला उजेडात आणणे.&rdquo;
+              </blockquote>
+            </div>
+          </div>
+        </section>
 
-      <Section>
-        <Title>संस्थापकाबद्दल</Title>
-        <FounderSection>
-          <FounderImage>
-            <Image
-              src="/images/about-us/ram-pratap-rathod.jpg"
-              alt="Ram Pratap Rathod"
-              width={200}
-              height={250}
-              layout="responsive"
-              objectFit="cover"
-            />
-          </FounderImage>
-          <FounderInfo>
-            <Paragraph>
-              <Highlight>राम राठोड</Highlight> हे <Highlight>जालना लोकज्योत </Highlight> या बातमी संस्थेचे संस्थापक असून, ते अंबड, जिल्हा जालना येथील रहिवासी आहेत. ते मठातांडा-दाढेगाव सहकारी संस्थेचे उपाध्यक्ष म्हणूनही कार्यरत असून, ग्रामीण भागातील शेतकरी, तरुण आणि सामान्य जनतेसाठी कार्य करण्याची त्यांची सातत्यपूर्ण तळमळ आहे.
-            </Paragraph>
-            <Paragraph>
-            शेतकऱ्यांच्या समस्या, त्यांचे हक्क, बाजार व्यवस्थापन आणि शाश्वत शेती यांसाठी राम राठोड यांनी अनेक सामाजिक उपक्रम राबवले आहेत. त्यांच्या नेतृत्वामुळे जालना लोकज्योत  ही फक्त बातमी संस्था न राहता, समाजाच्या बाजूने उभी राहणारी चळवळ बनली आहे.
-            </Paragraph>
-            <Paragraph>
-            जालना लोकज्योत  स्थापनेचा उद्देश एकच होता — <em>&quot;जनतेच्या आवाजाला वाट करून देणे आणि सत्याला उजेडात आणणे. &quot;</em>
-            </Paragraph>
-          </FounderInfo>
-        </FounderSection>
-      </Section>
+        {/* Core Values */}
+        <section className="mx-auto max-w-4xl pt-12">
+          <h2 className="mb-6 font-serif text-2xl font-bold text-ink sm:text-3xl">
+            आमची मूल्ये
+          </h2>
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            {values.map((item) => {
+              const Icon = item.icon;
+              return (
+                <div
+                  key={item.title}
+                  className="rounded-xl border border-rule bg-paper-card p-5 shadow-editorial"
+                >
+                  <div className="mb-3 flex h-10 w-10 items-center justify-center rounded-lg bg-brand-light text-brand">
+                    <Icon className="h-5 w-5" aria-hidden="true" />
+                  </div>
+                  <h3 className="font-serif text-base font-bold text-ink">
+                    {item.title}
+                  </h3>
+                  <p className="mt-1.5 text-sm leading-relaxed text-ink-muted">
+                    {item.desc}
+                  </p>
+                </div>
+              );
+            })}
+          </div>
 
-      <Section className='mt-5'>
-        <Title>आमची मूल्ये</Title>
-        <ul>
-          <li>सत्य आणि तथ्यांवर आधारित पत्रकारिता</li>
-          <li>कोणत्याही राजकीय पक्ष किंवा संस्थेपासून स्वतंत्र</li>
-          <li>ग्रामीण आणि उपेक्षित भागांतील आवाजाला प्राधान्य</li>
-          <li>वाचकांशी प्रामाणिकपणा</li>
-        </ul>
-      </Section>
-
-    
-    </Container>
-    </Wrapper>
-  )
+          <div className="mt-10 flex flex-wrap items-center justify-between gap-4 rounded-xl border border-rule bg-paper-subtle p-6">
+            <div>
+              <h3 className="font-serif text-lg font-bold text-ink">
+                आमच्या पत्रकार टीमला भेटा
+              </h3>
+              <p className="text-sm text-ink-muted">
+                जालना लोकज्योतसाठी लेखन करणारे समर्पित पत्रकार आणि लेखक.
+              </p>
+            </div>
+            <Link
+              href="/our-writers"
+              className="inline-flex items-center rounded-md bg-brand px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-brand-hover"
+            >
+              View Our Writers
+            </Link>
+          </div>
+        </section>
+      </Container>
+    </div>
+  );
 }
-
-export default AboutUs

@@ -1,23 +1,26 @@
 import axios from "axios";
 import { getToken } from "../helper/localStorage";
-const BASE_URL_V1 = 'https://lokjyot-api.onrender.com/api/v1'
+import { BASE_URL_V1 } from "./dashboard.services";
 
+async function getNews(params = {}, options = {}) {
+  const url = new URL(`${BASE_URL_V1}/news`);
 
-async function getNews(params = {}) {
-  const baseUrl = 'https://lokjyot-api.onrender.com/api/v1/news';
-  const url = new URL(baseUrl);
-
-  // Append query parameters
   Object.entries(params).forEach(([key, value]) => {
-    if (value !== undefined && value !== null && value !== '') {
+    if (value !== undefined && value !== null && value !== "") {
       url.searchParams.append(key, value);
     }
   });
 
-  const response = await fetch(url.toString(), {
-    method: 'GET',
-    cache: 'no-store', // Disable caching (optional)
-  });
+  const fetchInit = {
+    method: "GET",
+  };
+  if (options.next) {
+    fetchInit.next = options.next;
+  } else {
+    fetchInit.cache = options.cache || "no-store";
+  }
+
+  const response = await fetch(url.toString(), fetchInit);
 
   if (!response.ok) {
     throw new Error(`Failed to fetch data: ${response.statusText}`);
@@ -25,42 +28,39 @@ async function getNews(params = {}) {
 
   return response.json();
 }
-async function adminGetNews(params={}) {
+
+async function adminGetNews(params = {}) {
   const token = getToken();
 
   return axios({
-    method: 'GET',
-    url: BASE_URL_V1 + '/admin/news',
+    method: "GET",
+    url: `${BASE_URL_V1}/admin/news`,
     params,
     headers: {
-      'Content-Type': 'multipart/form-data',
+      "Content-Type": "multipart/form-data",
       Authorization: `Bearer ${token}`,
     },
-    cache: 'no-store',
-
-  })
+  });
 }
-async function adminGetArticles() {
+
+async function adminGetArticles(params = {}) {
   const token = getToken();
 
   return axios({
-    method: 'GET',
-    url: BASE_URL_V1 + '/admin/news',
-    params: {type: 'article'},
-
+    method: "GET",
+    url: `${BASE_URL_V1}/admin/news`,
+    params: { type: "article", ...params },
     headers: {
-      'Content-Type': 'multipart/form-data',
+      "Content-Type": "multipart/form-data",
       Authorization: `Bearer ${token}`,
     },
-    cache: 'no-store',
-
-  })
+  });
 }
 
 async function getSingleNews(slug) {
-  const response = await fetch(`https://lokjyot-api.onrender.com/api/v1/news/${slug}`, {
-    method: 'GET',
-    cache: 'no-store', // To disable caching (optional)
+  const response = await fetch(`${BASE_URL_V1}/news/${slug}`, {
+    method: "GET",
+    cache: "no-store",
   });
 
   if (!response.ok) {
@@ -74,46 +74,43 @@ async function postNews(data) {
   const token = getToken();
 
   return axios({
-    method: 'POST',
-    url: BASE_URL_V1 + '/admin/news',
+    method: "POST",
+    url: `${BASE_URL_V1}/admin/news`,
     data,
     headers: {
-      'Content-Type': 'multipart/form-data',
+      "Content-Type": "multipart/form-data",
       Authorization: `Bearer ${token}`,
     },
-    cache: 'no-store',
-
-  })
+  });
 }
+
 async function updateNews(data, id) {
   const token = getToken();
 
   return axios({
-    method: 'PUT',
-    url: BASE_URL_V1 + '/admin/news/'+id,
+    method: "PUT",
+    url: `${BASE_URL_V1}/admin/news/${id}`,
     data,
     headers: {
-      'Content-Type': 'multipart/form-data',
+      "Content-Type": "multipart/form-data",
       Authorization: `Bearer ${token}`,
     },
-    cache: 'no-store',
-
-  })
+  });
 }
 
 async function deleteNews(id) {
   const token = getToken();
   const response = await fetch(`${BASE_URL_V1}/admin/news/${id}`, {
-    method: 'DELETE',
+    method: "DELETE",
     headers: {
-      'Content-Type': 'multipart/form-data',
-      'Authorization': `Bearer ${token}`,
+      "Content-Type": "multipart/form-data",
+      Authorization: `Bearer ${token}`,
     },
-    cache: 'no-store',
+    cache: "no-store",
   });
 
   if (!response.ok) {
-    throw new Error(`Failed to fetch data: ${response.statusText}`);
+    throw new Error(`Failed to delete news: ${response.statusText}`);
   }
 
   return response.json();
@@ -126,5 +123,5 @@ export {
   updateNews,
   deleteNews,
   adminGetNews,
-  adminGetArticles
-}
+  adminGetArticles,
+};

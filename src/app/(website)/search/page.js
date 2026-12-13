@@ -1,13 +1,18 @@
-import StyledSearch from '@/ui/search/StyledSearch';
-import React from 'react'
+import React from "react";
+import StyledSearch from "@/ui/search/StyledSearch";
 
-const Search = ({searchParams }) => {
-    const query = searchParams?.query || '';
-  return (
-   
-    <StyledSearch query={query}/>
-   
-  )
+export const metadata = {
+  title: "Search News",
+  description: "Search local and global news stories on जालना लोकज्योत.",
+  robots: {
+    index: false,
+    follow: true,
+  },
+};
+
+export default async function Search({ searchParams }) {
+  const resolvedParams = await searchParams;
+  const query = resolvedParams?.query || "";
+
+  return <StyledSearch query={query} />;
 }
-
-export default Search

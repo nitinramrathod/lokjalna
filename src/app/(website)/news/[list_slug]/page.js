@@ -1,48 +1,213 @@
-import SliderSection from '@/ui/home/SliderSection'
-import { getNews } from '@/utils/services/news.services';
-import React from 'react'
+import React from "react";
+import Link from "next/link";
+import Image from "next/image";
+import { ChevronRight, Newspaper } from "lucide-react";
+import Container from "@/components/ui/Container";
+import Badge from "@/components/ui/Badge";
+import NewsCard, { getArticleUrl } from "@/components/news/NewsCard";
+import SEOJsonLd from "@/utils/helper/SEOJsonLd";
+import { getNews } from "@/utils/services/news.services";
+import { formatDateToReadable } from "@/utils/helper/dateFormater";
 
-const NewsList = async ({
-  params,
-  searchParams 
-}) => {
-  let data;
-  const { list_slug } = params;
-  const { author_id, name } = searchParams;
-  try {
-    data = await getNews({publisher: author_id});
+const FALLBACK_IMG = "/images/placeholders/card-placeholder.png";
 
-  } catch (error) {
-    console.log('error', error)
-
+function getCategoryMeta(listSlug, authorName) {
+  if (listSlug === "local-news") {
+    return {
+      title: "Local News",
+      description:
+        "Breaking local stories, civic updates, and ground reports from Jalna district and surrounding areas.",
+    };
   }
-  const trending = data?.data;
-
-  if (list_slug === "local-news") {
-    return <div>{trending?.length > 0 && <SliderSection data={trending} section_name="Local News" />}</div>
+  if (listSlug === "author-news") {
+    return {
+      title: authorName ? `Published by ${authorName}` : "Author Archive",
+      description: `Articles and reports written by ${authorName || "our journalist"}.`,
+    };
   }
-  if (list_slug === "author-news") {
-    return <div>{trending?.length > 0 && <SliderSection data={trending} section_name={`Published By ${name}`} />}</div>
+  if (listSlug === "world-news") {
+    return {
+      title: "World & National News",
+      description:
+        "Major national and international developments, policy decisions, and global affairs.",
+    };
   }
-  return <div>{trending?.length > 0 && <SliderSection data={trending} section_name="World News" />}</div>
-
+  const formatted = decodeURIComponent(listSlug || "News")
+    .replace(/-/g, " ")
+    .replace(/\b\w/g, (c) => c.toUpperCase());
+  return {
+    title: formatted,
+    description: `Latest news and updates in ${formatted} from जालना लोकज्योत.`,
+  };
 }
 
-{/* <SEOJsonLd
-  type="CollectionPage"
-  data={{
-    name: 'Local News - Jalna Lokjyot',
-    url: 'https://jalnalokjyot.vercel.app/local-news',
-    description: 'Latest breaking and trending local news stories from Jalna and surrounding areas.',
-    publisher: {
-      '@type': 'Organization',
-      name: 'Jalna Lokjyot',
-      logo: {
-        '@type': 'ImageObject',
-        url: 'https://jalnalokjyot.vercel.app/images/jalna-lokjyot.png',
-      },
-    },
-  }}
-/> */}
+export async function generateMetadata({ params, searchParams }) {
+  const { list_slug } = await params;
+  const { name } = await searchParams;
+  const meta = getCategoryMeta(list_slug, name);
+  const canonical = `https://jalnalokjyot.vercel.app/news/${encodeURIComponent(
+    list_slug
+  )}`;
 
-export default NewsList
+  return {
+    title: meta.title,
+    description: meta.description,
+    alternates: { canonical },
+    openGraph: {
+      title: `${meta.title} | जालना लोकज्योत`,
+      description: meta.description,
+      url: canonical,
+      type: "website",
+    },
+  };
+}
+
+export default async function NewsList({ params, searchParams }) {
+  const { list_slug } = await params;
+  const { author_id, name } = await searchParams;
+
+  let articles = [];
+  try {
+    const res = await getNews(author_id ? { publisher: author_id } : {});
+    articles = res?.data || [];
+  } catch (error) {
+    console.error("Failed to fetch category news:", error);
+  }
+
+  const meta = getCategoryMeta(list_slug, name);
+  const leadStory = articles[0];
+  const restStories = articles.slice(1);
+  const canonical = `https://jalnalokjyot.vercel.app/news/${encodeURIComponent(
+    list_slug
+  )}`;
+
+  return (
+    <>
+      <section className="border-b border-rule bg-paper-card py-8 sm:py-10">
+        <Container>
+          <nav
+            aria-label="Breadcrumb"
+            className="mb-4 flex items-center gap-1.5 text-xs font-medium text-ink-muted"
+          >
+            <Link href="/" className="hover:text-brand">
+              Home
+            </Link>
+            <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
+            <span className="text-ink-secondary">{meta.title}</span>
+          </nav>
+
+          <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+            <div>
+              <h1 className="font-serif text-3xl font-bold tracking-tight text-ink sm:text-4xl">
+                {meta.title}
+              </h1>
+              <p className="mt-2 max-w-2xl text-sm leading-relaxed text-ink-secondary sm:text-base">
+                {meta.description}
+              </p>
+            </div>
+            <Badge tone="neutral" className="self-start sm:self-auto">
+              {articles.length} {articles.length === 1 ? "Story" : "Stories"}
+            </Badge>
+          </div>
+        </Container>
+      </section>
+
+      <section className="py-8 sm:py-12">
+        <Container>
+          {articles.length === 0 ? (
+            <div className="rounded-xl border border-rule bg-paper-card p-12 text-center shadow-editorial">
+              <Newspaper className="mx-auto h-10 w-10 text-ink-faint" aria-hidden="true" />
+              <h2 className="mt-4 font-serif text-xl font-bold text-ink">
+                No stories found
+              </h2>
+              <p className="mt-2 text-sm text-ink-muted">
+                There are currently no published stories in this section.
+              </p>
+              <Link
+                href="/"
+                className="mt-6 inline-flex items-center rounded-md bg-brand px-4 py-2 text-sm font-semibold text-white hover:bg-brand-hover"
+              >
+                Return to Home
+              </Link>
+            </div>
+          ) : (
+            <div className="space-y-10">
+              {/* Featured Category Lead Story */}
+              {leadStory && (
+                <article className="group grid grid-cols-1 overflow-hidden rounded-xl border border-rule bg-paper-card shadow-editorial lg:grid-cols-12">
+                  <Link
+                    href={getArticleUrl(leadStory, list_slug)}
+                    className="relative aspect-[16/10] w-full overflow-hidden bg-paper-subtle lg:col-span-7 lg:aspect-auto lg:min-h-[320px]"
+                  >
+                    <Image
+                      src={leadStory?.image || FALLBACK_IMG}
+                      alt={leadStory?.name || "Featured story"}
+                      fill
+                      priority
+                      sizes="(max-width: 1024px) 100vw, 58vw"
+                      className="object-cover transition-transform duration-500 group-hover:scale-[1.03]"
+                    />
+                  </Link>
+                  <div className="flex flex-col justify-center p-6 sm:p-8 lg:col-span-5">
+                    <div className="mb-3 flex items-center gap-2">
+                      <Badge tone="brand">Featured</Badge>
+                      {leadStory?.category?.name && (
+                        <Badge tone="neutral">{leadStory.category.name}</Badge>
+                      )}
+                    </div>
+                    <Link href={getArticleUrl(leadStory, list_slug)}>
+                      <h2 className="font-serif text-2xl font-bold leading-snug text-ink transition-colors group-hover:text-brand sm:text-3xl">
+                        {leadStory?.name}
+                      </h2>
+                    </Link>
+                    {leadStory?.short_description && (
+                      <p className="mt-3 line-clamp-3 text-sm leading-relaxed text-ink-secondary sm:text-base">
+                        {leadStory.short_description}
+                      </p>
+                    )}
+                    <div className="mt-5 flex items-center gap-3 text-xs text-ink-muted">
+                      {leadStory?.author_name && (
+                        <span className="font-semibold text-ink">
+                          {leadStory.author_name}
+                        </span>
+                      )}
+                      <time dateTime={leadStory?.publish_date}>
+                        {formatDateToReadable(leadStory?.publish_date)}
+                      </time>
+                    </div>
+                  </div>
+                </article>
+              )}
+
+              {/* Remaining Stories Grid */}
+              {restStories.length > 0 && (
+                <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
+                  {restStories.map((item, idx) => (
+                    <NewsCard key={item?._id || idx} data={item} />
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
+        </Container>
+      </section>
+
+      <SEOJsonLd
+        type="CollectionPage"
+        data={{
+          name: `${meta.title} - Jalna Lokjyot`,
+          url: canonical,
+          description: meta.description,
+          publisher: {
+            "@type": "Organization",
+            name: "Jalna Lokjyot",
+            logo: {
+              "@type": "ImageObject",
+              url: "https://jalnalokjyot.vercel.app/images/jalna-lokjyot.png",
+            },
+          },
+        }}
+      />
+    </>
+  );
+}

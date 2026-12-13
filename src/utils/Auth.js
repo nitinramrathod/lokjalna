@@ -12,7 +12,7 @@ export const Auth = () => {
     if (!token) {
       router.push('/login');
     }
-  }, []);
+  }, [router]);
   return (
     <div></div>
   )

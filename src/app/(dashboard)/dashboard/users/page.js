@@ -1,141 +1,126 @@
-"use client"
-import AddUser from '@/components/dashboard/AddUser';
-import DeleteButton from '@/components/dashboard/common';
-import Offcanvas from '@/components/dashboard/offcanvas/Offcanvas';
-import Table from '@/components/dashboard/table/Table';
-import { deleteUser, fetchUsers } from '@/utils/services/dashboard.services';
-import Image from 'next/image';
-import React, { useEffect, useState } from 'react'
+"use client";
+import React, { useEffect, useState } from "react";
+import Image from "next/image";
+import AddUser from "@/components/dashboard/AddUser";
+import DeleteButton from "@/components/dashboard/common";
+import Offcanvas from "@/components/dashboard/offcanvas/Offcanvas";
+import Table from "@/components/dashboard/table/Table";
+import Badge from "@/components/ui/Badge";
+import { deleteUser, fetchUsers } from "@/utils/services/dashboard.services";
 
-const USER_HEADER = [
-    {
-        title: "Sr. No.",
-        minWidth: "70px"
-    },
-    {
-        title: "Image",
-        minWidth: "90px"
-    },
-      {
-        title: "Name",
-        minWidth: "130px"
-    },
-    {
-        title: "Role",
-        minWidth: "90px"
-    },
-  
-    {
-        title: "Email",
-        minWidth: "90px"
-    },
-    {
-        title: "Id",
-        minWidth: "90px"
-    },
-    {
-        title: "Created On",
-        minWidth: "130px"
-    },
-    {
-        title: "Action",
-        minWidth: "90px"
+const HEADER = [
+  { title: "Sr. No.", minWidth: "70px" },
+  { title: "Avatar", minWidth: "70px" },
+  { title: "Name", minWidth: "150px" },
+  { title: "Role", minWidth: "100px" },
+  { title: "Email", minWidth: "180px" },
+  { title: "Created On", minWidth: "120px" },
+  { title: "Actions", minWidth: "110px" },
+];
+
+export default function UsersList() {
+  const [data, setData] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [show, setShow] = useState(false);
+  const [editId, setEditId] = useState(null);
+
+  const fetchData = async () => {
+    try {
+      const res = await fetchUsers();
+      setData(res?.data?.data || []);
+    } catch (error) {
+      console.error("Error fetching users:", error);
+    } finally {
+      setLoading(false);
     }
-]
+  };
 
-const NewsList = () => {
-    const [data, setData] = useState([]);
-    const [loading, setLoading] = useState(true);
-    const [show, setShow] = useState(false);
-    const [editId, setEditId] =useState(null);
+  useEffect(() => {
+    fetchData();
+  }, []);
 
-    const fetchData = async () => {
-        try {
-            const [categoryRes] = await Promise.all([
-                fetchUsers(),
-            ]);
+  const hideCanvas = () => {
+    setShow(false);
+    setEditId(null);
+  };
 
-            setData(categoryRes?.data?.data);
-            setLoading(false);
+  const handleEdit = (id) => {
+    setEditId(id);
+    setShow(true);
+  };
 
-        } catch (error) {
-            setLoading(false);
-
-            console.error("Error fetching dropdown data:", error);
-        }
-    };
-
-    useEffect(() => {
-        fetchData();
-    }, []);
-
-    const showCanvas = () => setShow(true);
-    const hideCanvas = () => {
-        setShow(false);
-        setEditId(null);
-    };
-
-    const addButton = {
-        type: "button",
-        text: "Create User",
-        onClick: showCanvas
+  const handleDelete = async (id) => {
+    try {
+      await deleteUser(id);
+      fetchData();
+    } catch (err) {
+      console.error("Error deleting user:", err);
     }
+  };
 
-    const handleDelete = (id) => {
-        deleteUser(id).then(res => {
-            console.log('res', res)
-            fetchData();
+  const formatShortDate = (val) => {
+    if (!val) return "--";
+    const d = new Date(val);
+    return isNaN(d.getTime()) ? "--" : d.toISOString().split("T")[0];
+  };
 
-        }).catch(err => {
-            console.log('err', err)
+  return (
+    <>
+      <Table
+        loading={loading}
+        title="Team &amp; Writers"
+        subtitle="Manage admin and publisher accounts"
+        header={HEADER}
+        columns={HEADER.length}
+        noDataFound={!loading && data.length === 0}
+        addButton={{
+          type: "button",
+          text: "Create User",
+          onClick: () => {
+            setEditId(null);
+            setShow(true);
+          },
+        }}
+      >
+        {data.map((item, index) => (
+          <tr key={item?._id || index} className="hover:bg-paper/70">
+            <td className="font-medium text-ink-muted">{index + 1}</td>
+            <td>
+              <div className="relative h-9 w-9 overflow-hidden rounded-full border border-rule bg-paper-subtle">
+                <Image
+                  src={item?.image || "/images/placeholders/avtar-placeholder.png"}
+                  fill
+                  sizes="36px"
+                  alt={item?.name || "User"}
+                  className="object-cover"
+                />
+              </div>
+            </td>
+            <td className="font-semibold text-ink">{item?.name || "--"}</td>
+            <td>
+              <Badge tone={item?.role === "admin" ? "brand-soft" : "neutral"}>
+                {item?.role || "--"}
+              </Badge>
+            </td>
+            <td>{item?.email || "--"}</td>
+            <td className="tabular-nums">{formatShortDate(item?.createdAt)}</td>
+            <td>
+              <div className="flex items-center gap-2">
+                <DeleteButton type="EDIT" onClick={() => handleEdit(item?._id)} />
+                <DeleteButton type="DELETE" onClick={() => handleDelete(item?._id)} />
+              </div>
+            </td>
+          </tr>
+        ))}
+      </Table>
 
-        })
-    }
-
-    // Handle Edit 
-    const handleEdit =(id)=>{
-        setEditId(id);
-        showCanvas();
-    }
-
-
-    return (<>
-        <Table
-            addButton={addButton}
-            loading={loading}
-            title="Users List"
-            header={USER_HEADER}
-            columns={7}
-        >
-
-            {data?.map((item, index) => (<tr key={item?._id}>
-                <td>{index + 1}</td>
-                <td><Image className='image' src={item?.image || '/images/placeholders/avtar-placeholder.png'} width={30} height={30} alt={item?.name}/></td>
-                <td>{item?.name || "--"}</td>
-                <td>{item?.role || "--"}</td>
-                <td>{item?.email || "--"}</td>
-                <td>{item?._id || "--"}</td>
-                <td>{new Date(item?.createdAt)?.toISOString()?.split("T")[0] || "--"}</td>
-                <td className='text-center'>
-                    <DeleteButton type='EDIT' onClick={()=>handleEdit(item?._id)}/>
-                    <DeleteButton type='DELETE'  onClick={(e)=>handleDelete(item?._id)} />
-                    </td>
-            </tr>))}
-
-        </Table>
-
-
-        <Offcanvas
-            show={show}
-            handleClose={hideCanvas}
-            title='Create User'
-        >
-            <AddUser id={editId} handleClose={hideCanvas} callback={fetchData} />
-        </Offcanvas>
-
-
+      <Offcanvas
+        show={show}
+        handleClose={hideCanvas}
+        title={editId ? "Update User" : "Create User"}
+      >
+        <AddUser id={editId} handleClose={hideCanvas} callback={fetchData} />
+      </Offcanvas>
     </>
-    )
+  );
 }
-
-export default NewsList

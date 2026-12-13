@@ -1,30 +1,55 @@
-import ErrorText from "@/ui/common/form.styld";
+"use client";
 import React from "react";
-import { Form } from "react-bootstrap";
-
 import Select from "react-select";
 
-const SingleSelect = ({ onChange, value, name,error, defaultValue, label, placeholder, options }) => {
-  debugger;
-  
+const selectStyles = {
+  control: (base, state) => ({
+    ...base,
+    minHeight: "40px",
+    borderRadius: "0.5rem",
+    backgroundColor: state.isFocused ? "#ffffff" : "#fafaf8",
+    borderColor: state.isFocused ? "#b91c1c" : "#e5e2da",
+    boxShadow: state.isFocused ? "0 0 0 2px rgba(185, 28, 28, 0.15)" : "none",
+    fontSize: "0.875rem",
+    "&:hover": {
+      borderColor: "#b91c1c",
+    },
+  }),
+};
 
+export default function SingleSelect({
+  onChange,
+  value,
+  name,
+  id,
+  error,
+  defaultValue,
+  label,
+  placeholder,
+  options,
+}) {
+  const inputId = id || `${name || "select"}-label`;
   return (
     <div>
-      <Form.Label htmlFor={name + "-label"}>{label}</Form.Label>
-
+      {label && (
+        <label
+          htmlFor={inputId}
+          className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-ink-secondary"
+        >
+          {label}
+        </label>
+      )}
       <Select
+        inputId={inputId}
         defaultValue={defaultValue}
         value={value}
         placeholder={placeholder}
         onChange={onChange}
         options={options}
-        className="basic-multi-select"
+        styles={selectStyles}
         classNamePrefix="select"
       />
-      {error && <ErrorText>{error}</ErrorText>}
-
+      {error && <p className="mt-1 text-xs font-medium text-red-600">{error}</p>}
     </div>
   );
-};
-
-export default SingleSelect;
+}

@@ -1,29 +1,37 @@
-import ContactUs from '@/ui/contact-us/ContactUs'
-import SEOJsonLd from '@/utils/helper/SEOJsonLd'
-import React from 'react'
+import ContactUs from "@/ui/contact-us/ContactUs";
+import SEOJsonLd from "@/utils/helper/SEOJsonLd";
+import React from "react";
 
-const ContactUsPage = () => {
+export const metadata = {
+  title: "Contact Us",
+  description:
+    "Get in touch with the जालना लोकज्योत (Jalna Lokjyot) editorial desk for news tips, feedback, or collaborations.",
+  alternates: {
+    canonical: "https://jalnalokjyot.vercel.app/contact-us",
+  },
+};
+
+export default function ContactUsPage() {
   return (
     <>
       <ContactUs />
       <SEOJsonLd
         type="ContactPage"
         data={{
-          name: 'Contact Us - Jalna Lokjyot News',
-          url: 'https://jalnalokjyot.vercel.app/contact-us',
-          description: 'Get in touch with the Jalna Lokjyot team for inquiries, feedback, or collaborations.',
+          name: "Contact Us - Jalna Lokjyot News",
+          url: "https://jalnalokjyot.vercel.app/contact-us",
+          description:
+            "Get in touch with the Jalna Lokjyot team for inquiries, feedback, or collaborations.",
           publisher: {
-            '@type': 'Organization',
-            name: 'Jalna Lokjyot',
+            "@type": "Organization",
+            name: "Jalna Lokjyot",
             logo: {
-              '@type': 'ImageObject',
-              url: 'https://jalnalokjyot.vercel.app/images/jalna-lokjyot.png',
+              "@type": "ImageObject",
+              url: "https://jalnalokjyot.vercel.app/images/jalna-lokjyot.png",
             },
           },
         }}
       />
     </>
-  )
+  );
 }
-
-export default ContactUsPage

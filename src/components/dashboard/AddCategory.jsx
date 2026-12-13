@@ -1,51 +1,59 @@
-import { postCategory } from "@/utils/services/dashboard.services";
+"use client";
 import React, { useState } from "react";
-import { Button, Form } from "react-bootstrap";
+import Input from "@/components/form/Input";
+import Button from "@/components/ui/Button";
+import { postCategory } from "@/utils/services/dashboard.services";
 
-const AddCategory = ({callback, handleClose}) => {
-  const [data, setData] = useState({});
+export default function AddCategory({ callback, handleClose }) {
+  const [name, setName] = useState("");
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
 
-  const handleSubmit = () => {
-       const formData = new FormData();
-    
-    for (const [key, value] of Object.entries(data)) {
-     
-      formData.append(key, value);
-      
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    if (!name.trim()) {
+      setError("Category name is required");
+      return;
     }
+    setLoading(true);
+    setError("");
 
+    const formData = new FormData();
+    formData.append("name", name.trim());
 
-    postCategory(formData)
-      .then((res) => {
-        console.log("res", res);
-        if(callback)callback();
-        if(handleClose)handleClose();
-      })
-      .catch((err) => {
-        console.log("err", err);
-      });
-  };
-
-  const handleInputChange = (e) => {
-    setData({ ...data, [e.target.name]: e.target.value });
+    try {
+      await postCategory(formData);
+      setName("");
+      if (callback) callback();
+      if (handleClose) handleClose();
+    } catch (err) {
+      console.error("Error creating category:", err);
+      setError(err?.response?.data?.message || "Failed to create category.");
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
-    <div>
-      <Form.Label htmlFor="inputPassword5">Name</Form.Label>
-      <Form.Control
-        onChange={handleInputChange}
-        type="text"
-        id="inputPassword5"
+    <form onSubmit={handleSubmit} className="space-y-5">
+      <Input
+        label="Category Name"
+        id="category-name"
         name="name"
-        placeholder="Enter category name"
-        aria-describedby="passwordHelpBlock"
+        value={name}
+        onChange={(e) => setName(e.target.value)}
+        placeholder="e.g. Local News, Politics, Sports"
+        error={error}
       />
-      <Button onClick={handleSubmit} className="mt-4 px-4">
-        Add
-      </Button>
-    </div>
-  );
-};
 
-export default AddCategory;
+      <div className="flex items-center justify-end gap-2 pt-2">
+        <Button type="button" variant="outline" onClick={handleClose}>
+          Cancel
+        </Button>
+        <Button type="submit" loading={loading}>
+          Create Category
+        </Button>
+      </div>
+    </form>
+  );
+}

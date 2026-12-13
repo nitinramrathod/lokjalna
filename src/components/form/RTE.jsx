@@ -1,48 +1,56 @@
-'use client';
+"use client";
+import React, { useEffect, useState } from "react";
+import dynamic from "next/dynamic";
+import "react-quill/dist/quill.snow.css";
 
-import React, { useEffect, useState } from 'react';
-import dynamic from 'next/dynamic';
-import ErrorText from '@/ui/common/form.styld';
-import 'react-quill/dist/quill.snow.css';
-
-const ReactQuill = dynamic(() => import('react-quill-new'), {
+const ReactQuill = dynamic(() => import("react-quill-new"), {
   ssr: false,
-  loading: () => <p>Loading editor...</p>,
+  loading: () => (
+    <div className="h-60 animate-pulse rounded-lg border border-rule bg-paper-subtle p-4 text-sm text-ink-muted">
+      Loading rich text editor...
+    </div>
+  ),
 });
 
-const RTEInput = ({
-  value = '',
+export default function RTEInput({
+  value = "",
   onChange,
   placeholder,
   name,
   error,
   label,
-}) => {
+}) {
   const [mounted, setMounted] = useState(false);
 
   useEffect(() => {
-    setMounted(true); // ensures we only render after the component has mounted
+    setMounted(true);
   }, []);
 
-  if (!mounted) return null;
-
   return (
-    <div style={{ height: '300px' }}>
-      <label className="mb-2" htmlFor={name + '_id'}>
-        {label}
-      </label>
-      <ReactQuill
-        id={name + '_id'}
-        placeholder={placeholder}
-        theme="snow"
-        value={value}
-        name={name}
-        onChange={(val) => onChange(val, name)}
-        style={{ height: '200px' }}
-      />
-      {error && <ErrorText>{error}</ErrorText>}
+    <div>
+      {label && (
+        <label
+          htmlFor={`${name}_id`}
+          className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-ink-secondary"
+        >
+          {label}
+        </label>
+      )}
+      {mounted ? (
+        <div className="overflow-hidden rounded-lg border border-rule bg-paper-card [&_.ql-container]:min-h-[240px] [&_.ql-container]:border-0 [&_.ql-container]:text-base [&_.ql-toolbar]:border-x-0 [&_.ql-toolbar]:border-t-0 [&_.ql-toolbar]:border-b-rule [&_.ql-toolbar]:bg-paper-subtle">
+          <ReactQuill
+            id={`${name}_id`}
+            placeholder={placeholder}
+            theme="snow"
+            value={value}
+            name={name}
+            onChange={(val) => onChange(val, name)}
+          />
+        </div>
+      ) : (
+        <div className="h-60 animate-pulse rounded-lg border border-rule bg-paper-subtle" />
+      )}
+      {error && <p className="mt-1 text-xs font-medium text-red-600">{error}</p>}
     </div>
   );
-};
-
-export default RTEInput;
+}

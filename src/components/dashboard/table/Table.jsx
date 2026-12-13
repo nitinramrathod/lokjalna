@@ -1,142 +1,96 @@
-"use client";
-import { add_icon } from "@/assets/icons/dashboard.icon";
-import styled from "@emotion/styled";
-import Link from "next/link";
 import React from "react";
-import { Button, Table as BootstrapTable, Spinner } from "react-bootstrap";
-import TableLoader from "./TableLoader";
-import TableNoDataFound from "./TableNoDataFound";
+import Link from "next/link";
+import { Plus, Inbox } from "lucide-react";
+import Button from "@/components/ui/Button";
+import { Skeleton } from "@/components/ui/Skeleton";
 
-const Wrapper = styled.div`
-  padding: 0 20px;
-  width: 100%;
-  height: fit-content;
-  height: 100%;
-  /* overflow-y: auto; */
-
-  .table-responsive{
-    box-shadow: 0px 0px 15px rgba(0, 0, 0, 0.288);
-    border-radius: 12px;
-    max-height: calc(100% - 70px);
-    /* min-height: 300px; */
-  }
-
-  table {
-    width: 100%;
-    overflow-x: auto;
-    margin: 0;
-    position: relative;
-    border-radius: 12px;
-    overflow: hidden;
-  }
-
-  .delete {
-    color: red;
-    &:hover {
-      background: #ff0f0f72;
-      color: #fff;
-    }
-  }
-  .active {
-    color: green;
-    background: transparent;
-    &:hover {
-      background: #259d0067;
-      color: #fff;
-    }
-  }
-  .action-wrapper{
-    display: flex;
-    align-items: center;
-    gap: 5px;
-  }
-
- 
-`;
-const TableHeader = styled.div`
-  padding-bottom: 20px;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-
-  .title {
-    font-size: 24px;
-    font-weight: 600;
-    margin-bottom: 0;
-  }
-`;
-
-const StyledLink = styled(Link)`
-  text-decoration: none;
-  font-weight: 500;
-  font-size: 16px;
-  color: #ff570f;
-`;
-const Tbody = styled.tbody`
-.image{
-  height: 60px;
-  width: auto;
-  object-fit: cover;
-  aspect-ratio: 1;
-  border-radius: 50%;
-  border: 2px solid rgba(255, 87, 15, 0.274);
-}
- 
-`;
-
-const Th = styled.th`
-    background: #5a91cb !important;
-    z-index: 2; 
-    position: sticky;
-    color: white !important;
-    min-width: ${({minWidth})=> minWidth ? minWidth : "fit-content"};
-    top: -2px;
-    padding: 10px !important;
-`;
-
-const Table = ({
+export default function Table({
+  title = "List",
+  subtitle,
   header = [],
-  title = "News List",
-  addButton,
   children,
-  loading = true,
-  rows ,
+  addButton,
+  loading = false,
+  noDataFound = false,
   columns,
-  noDataFound= false
-}) => {
-  
-  console.log('noDataFound', noDataFound)
+}) {
+  const colCount = columns || header.length || 5;
 
   return (
-    <Wrapper>
-      <TableHeader>
-        <h4 className="title">{title}</h4>
-        {addButton?.type === "link" && (
-          <Button className="d-flex gap-1 align-center" variant="outline-primary" as={Link} href={addButton?.href}>{add_icon}{addButton?.text}</Button>
-        )}
-        {addButton?.type === "button" && (
-          <Button className="d-flex gap-1 align-center" variant="outline-primary" onClick={addButton?.onClick}>{add_icon}{addButton?.text}</Button>
-        )}
-      </TableHeader>
-
-      <BootstrapTable striped responsive bordered hover>
-        <thead>
-          <tr>
-            {header?.map((item, index) => (
-              <Th minWidth={item?.minWidth}  key={item + index}>{item?.title || "--"}</Th>
-            ))}
-          </tr>
-        </thead>
-        <Tbody>
-          {loading ? (
-            <TableLoader rows ={rows } columns={header?.length}/>
-          ) : noDataFound ? <TableNoDataFound columns={header?.length}/> : (
-            children
+    <div className="overflow-hidden rounded-xl border border-rule bg-paper-card shadow-editorial">
+      {/* Table Header */}
+      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-rule px-5 py-4 sm:px-6">
+        <div>
+          <h1 className="font-serif text-xl font-bold text-ink sm:text-2xl">
+            {title}
+          </h1>
+          {subtitle && (
+            <p className="mt-0.5 text-xs text-ink-muted">{subtitle}</p>
           )}
-        </Tbody>
-      </BootstrapTable>
-    </Wrapper>
-  );
-};
+        </div>
 
-export default Table;
+        {addButton && (
+          addButton.type === "link" ? (
+            <Link
+              href={addButton.href}
+              className="inline-flex h-10 items-center gap-1.5 rounded-lg bg-brand px-4 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-brand-hover"
+            >
+              <Plus className="h-4 w-4" aria-hidden="true" />
+              {addButton.text}
+            </Link>
+          ) : (
+            <Button onClick={addButton.onClick}>
+              <Plus className="h-4 w-4" aria-hidden="true" />
+              {addButton.text}
+            </Button>
+          )
+        )}
+      </div>
+
+      {/* Responsive Table */}
+      <div className="overflow-x-auto">
+        <table className="w-full border-collapse text-left text-sm">
+          <thead>
+            <tr className="border-b border-rule bg-paper-subtle text-xs font-semibold uppercase tracking-wider text-ink-muted">
+              {header.map((col, idx) => (
+                <th
+                  key={idx}
+                  style={col.minWidth ? { minWidth: col.minWidth } : undefined}
+                  className="px-4 py-3.5 first:pl-6 last:pr-6"
+                >
+                  {col.title}
+                </th>
+              ))}
+            </tr>
+          </thead>
+
+          <tbody className="divide-y divide-rule/70 bg-paper-card text-ink-secondary [&_td]:px-4 [&_td]:py-3.5 [&_td:first-child]:pl-6 [&_td:last-child]:pr-6">
+            {loading ? (
+              Array.from({ length: 5 }).map((_, rowIdx) => (
+                <tr key={rowIdx}>
+                  {Array.from({ length: colCount }).map((__, colIdx) => (
+                    <td key={colIdx}>
+                      <Skeleton className="h-4 w-full max-w-[140px]" />
+                    </td>
+                  ))}
+                </tr>
+              ))
+            ) : noDataFound ? (
+              <tr>
+                <td colSpan={colCount} className="py-12 text-center">
+                  <Inbox className="mx-auto h-9 w-9 text-ink-faint" aria-hidden="true" />
+                  <p className="mt-2 font-medium text-ink">No records found</p>
+                  <p className="mt-0.5 text-xs text-ink-muted">
+                    There are currently no items to display.
+                  </p>
+                </td>
+              </tr>
+            ) : (
+              children
+            )}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  );
+}

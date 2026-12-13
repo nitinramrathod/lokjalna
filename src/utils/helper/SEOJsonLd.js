@@ -1,19 +1,17 @@
-'use client';
-import Head from 'next/head';
+export default function SEOJsonLd({ type = "WebPage", data }) {
+  if (!data) return null;
+  const payload = {
+    "@context": "https://schema.org",
+    "@type": type,
+    ...data,
+  };
 
-export default function SEOJsonLd({ type = 'WebPage', data }) {
   return (
-    <Head>
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{
-          __html: JSON.stringify({
-            '@context': 'https://schema.org',
-            '@type': type,
-            ...data,
-          }),
-        }}
-      />
-    </Head>
+    <script
+      type="application/ld+json"
+      dangerouslySetInnerHTML={{
+        __html: JSON.stringify(payload),
+      }}
+    />
   );
 }

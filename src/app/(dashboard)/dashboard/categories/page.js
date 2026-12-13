@@ -1,105 +1,92 @@
-"use client"
-import AddCategory from '@/components/dashboard/AddCategory';
-import DeleteButton from '@/components/dashboard/common';
-import Offcanvas from '@/components/dashboard/offcanvas/Offcanvas';
-import Table from '@/components/dashboard/table/Table';
-import { deleteCategory, fetchCategories } from '@/utils/services/dashboard.services';
-import React, { useEffect, useState } from 'react'
+"use client";
+import React, { useEffect, useState } from "react";
+import AddCategory from "@/components/dashboard/AddCategory";
+import DeleteButton from "@/components/dashboard/common";
+import Offcanvas from "@/components/dashboard/offcanvas/Offcanvas";
+import Table from "@/components/dashboard/table/Table";
+import {
+  deleteCategory,
+  fetchCategories,
+} from "@/utils/services/dashboard.services";
 
-const NEWS_HEADER = [
-    {
-        title: "Sr. No.",
-        minWidth: "70px"
-    },
-    {
-        title: "Name",
-        minWidth: "130px"
-    },
-    {
-        title: "Id",
-        minWidth: "90px"
-    },
-    {
-        title: "Created On",
-        minWidth: "130px"
-    },
-    {
-        title: "Action.",
-        minWidth: "90px"
+const HEADER = [
+  { title: "Sr. No.", minWidth: "70px" },
+  { title: "Name", minWidth: "160px" },
+  { title: "ID", minWidth: "160px" },
+  { title: "Created On", minWidth: "120px" },
+  { title: "Action", minWidth: "90px" },
+];
+
+export default function CategoryList() {
+  const [data, setData] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [show, setShow] = useState(false);
+
+  const fetchData = async () => {
+    try {
+      const res = await fetchCategories();
+      setData(res?.data?.data || []);
+    } catch (error) {
+      console.error("Error fetching categories:", error);
+    } finally {
+      setLoading(false);
     }
-]
+  };
 
-const CategoryList = () => {
-    const [data, setData] = useState([]);
-    const [loading, setLoading] = useState(true);
-    const [show, setShow] = useState(false);
+  useEffect(() => {
+    fetchData();
+  }, []);
 
-
-    const fetchData = async () => {
-        try {
-            const [categoryRes] = await Promise.all([
-                fetchCategories(),
-            ]);
-
-            setData(categoryRes?.data?.data);
-            setLoading(false);
-        } catch (error) {
-            setLoading(false);
-            console.error("Error fetching dropdown data:", error);
-        }
-    };
-
-    useEffect(() => {
-        fetchData();
-    }, [])
-
-    const showCanvas = () => setShow(true);
-    const hideCanvas = () => setShow(false);
-
-    const addButton = {
-        type: "button",
-        text: "Create",
-        onClick: showCanvas
+  const handleDelete = async (id) => {
+    try {
+      await deleteCategory(id);
+      fetchData();
+    } catch (err) {
+      console.error("Error deleting category:", err);
     }
+  };
 
-    const handleDelete = (id) => {
-        deleteCategory(id).then(res => {
-            console.log('res', res)
-            fetchData();
+  const formatShortDate = (val) => {
+    if (!val) return "--";
+    const d = new Date(val);
+    return isNaN(d.getTime()) ? "--" : d.toISOString().split("T")[0];
+  };
 
-        }).catch(err => {
-            console.log('err', err)
+  return (
+    <>
+      <Table
+        loading={loading}
+        title="Categories"
+        subtitle="Organize news stories into editorial sections"
+        header={HEADER}
+        columns={HEADER.length}
+        noDataFound={!loading && data.length === 0}
+        addButton={{
+          type: "button",
+          text: "Create Category",
+          onClick: () => setShow(true),
+        }}
+      >
+        {data.map((item, index) => (
+          <tr key={item?._id || index} className="hover:bg-paper/70">
+            <td className="font-medium text-ink-muted">{index + 1}</td>
+            <td className="font-semibold text-ink">{item?.name || "--"}</td>
+            <td className="font-mono text-xs text-ink-muted">{item?._id}</td>
+            <td className="tabular-nums">{formatShortDate(item?.createdAt)}</td>
+            <td>
+              <DeleteButton onClick={() => handleDelete(item?._id)} />
+            </td>
+          </tr>
+        ))}
+      </Table>
 
-        })
-    }
-
-    return (<>
-        <Table
-            loading={loading}
-            title="Category List"
-            header={NEWS_HEADER}
-            addButton={addButton}
-        >
-            {data?.map((item, index) => (<tr key={item?._id}>
-                <td>{index + 1}</td>
-                <td>{item?.name || "--"}</td>
-                <td>{item?._id}</td>
-                <td>{new Date(item?.createdAt)?.toISOString()?.split("T")[0] || "--"}</td>
-                <td className='text-center' onClick={(e)=>handleDelete(item?._id)}><DeleteButton /></td>
-
-            </tr>))}
-
-        </Table>
-
-        <Offcanvas
-            show={show}
-            handleClose={hideCanvas}
-            title='Create Category'
-        >
-            <AddCategory handleClose={hideCanvas} callback={fetchData} />
-        </Offcanvas>
+      <Offcanvas
+        show={show}
+        handleClose={() => setShow(false)}
+        title="Create Category"
+      >
+        <AddCategory handleClose={() => setShow(false)} callback={fetchData} />
+      </Offcanvas>
     </>
-    )
+  );
 }
-
-export default CategoryList

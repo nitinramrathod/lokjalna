@@ -1,46 +1,188 @@
-import Image from "next/image";
 import React from "react";
-import { DetailHeading } from "../common/text.styled";
-import {
-  BackButton,
-  Wrapper,
-  Category,
-  DetailWrapper,
-} from "./news-detail.styled.";
-import { back_icon } from "@/assets/icons/navigation.icon";
-import { Date, Tag } from "../home/home.styled";
-import { formatDateWithDay } from "@/utils/helper/dateFormater";
 import Link from "next/link";
+import Image from "next/image";
+import { ArrowLeft, Calendar, ChevronRight, Clock, MapPin, User } from "lucide-react";
+import Badge from "@/components/ui/Badge";
+import ShareBar from "./ShareBar";
+import ReadAloudButton from "./ReadAloudButton";
+import {
+  formatDateWithDay,
+  calculateReadingTime,
+} from "@/utils/helper/dateFormater";
 
+const FALLBACK_IMG = "/images/placeholders/card-placeholder.png";
 
-const Landing = ({ data }) => {
-  return (
-    <Wrapper>
-      <BackButton>{back_icon} Back to list</BackButton>
+export default function Landing({ data, listSlug = "local-news" }) {
+  if (!data) {
+    return (
+      <div className="mx-auto max-w-3xl py-20 text-center">
+        <h1 className="font-serif text-2xl font-bold text-ink">Article not found</h1>
+        <p className="mt-2 text-sm text-ink-muted">
+          The story you are looking for may have been moved or removed.
+        </p>
+        <Link
+          href="/"
+          className="mt-6 inline-flex items-center gap-2 rounded-md bg-brand px-4 py-2 text-sm font-semibold text-white"
+        >
+          <ArrowLeft className="h-4 w-4" />
+          Back to Home
+        </Link>
+      </div>
+    );
+  }
 
-      <Category>{data?.category?.name || "--"}</Category>
-
-      <DetailHeading className="heading">{data?.name}</DetailHeading>
-      <Date className="date">Updated: <Link href={`/news/author-news?author_id=${data?.publisher._id}&name=${data?.publisher?.name}`}> {data?.publisher?.name}</Link> | {formatDateWithDay(data?.publish_date)}</Date>
-      <Image
-        className="landing-image"
-        width={600}
-        height={300}
-        src={data?.image ? data?.image : null}
-        alt={data?.name}
-      />
-      <DetailWrapper>
-        <p className="short-description">{data?.short_description}</p>
-        <div dangerouslySetInnerHTML={{ __html: data?.long_description }} />
-        <div className="category-wrapper">
-          Tags: {data?.tags?.length > 0 &&
-            data?.tags?.map((item, index) => (
-              <Tag key={item?.name + index}> {item?.name}</Tag>
-            ))}
-        </div>
-      </DetailWrapper>
-    </Wrapper>
+  const readMins = calculateReadingTime(
+    data?.long_description || data?.short_description
   );
-};
+  const categoryName = data?.category?.name || "News";
+  const authorName = data?.publisher?.name || data?.author_name;
+  const authorHref = data?.publisher?._id
+    ? `/news/author-news?author_id=${data.publisher._id}&name=${encodeURIComponent(
+        data.publisher.name || ""
+      )}`
+    : null;
+  const canonicalUrl = `https://jalnalokjyot.vercel.app/news/${encodeURIComponent(
+    listSlug
+  )}/${data?._id}`;
 
-export default Landing;
+  return (
+    <article className="mx-auto max-w-4xl py-8 sm:py-10">
+      {/* Breadcrumb */}
+      <nav
+        aria-label="Breadcrumb"
+        className="mb-6 flex flex-wrap items-center gap-1.5 text-xs font-medium text-ink-muted"
+      >
+        <Link href="/" className="transition-colors hover:text-brand">
+          Home
+        </Link>
+        <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
+        <Link
+          href={`/news/${encodeURIComponent(listSlug)}`}
+          className="transition-colors hover:text-brand"
+        >
+          {categoryName}
+        </Link>
+        <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
+        <span className="line-clamp-1 max-w-[220px] text-ink-secondary sm:max-w-sm">
+          {data?.name}
+        </span>
+      </nav>
+
+      {/* Category & Meta Header */}
+      <div className="mb-4 flex flex-wrap items-center gap-3">
+        <Badge tone="brand">{categoryName}</Badge>
+        {data?.location && (
+          <span className="inline-flex items-center gap-1 text-xs font-semibold text-ink-secondary">
+            <MapPin className="h-3.5 w-3.5 text-brand" aria-hidden="true" />
+            {data.location}
+          </span>
+        )}
+      </div>
+
+      {/* Headline */}
+      <h1 className="font-serif text-3xl font-bold leading-tight tracking-tight text-ink sm:text-4xl lg:text-[44px] lg:leading-[1.15]">
+        {data?.name}
+      </h1>
+
+      {/* Standfirst / Short Description */}
+      {data?.short_description && (
+        <p className="mt-4 text-lg leading-relaxed text-ink-secondary sm:text-xl">
+          {data.short_description}
+        </p>
+      )}
+
+      {/* Byline & Share */}
+      <div className="mt-6 flex flex-col justify-between gap-4 border-y border-rule py-4 sm:flex-row sm:items-center">
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-ink-muted sm:text-sm">
+          {authorName && (
+            <div className="inline-flex items-center gap-1.5 font-semibold text-ink">
+              <User className="h-4 w-4 text-brand" aria-hidden="true" />
+              {authorHref ? (
+                <Link href={authorHref} className="hover:text-brand hover:underline">
+                  {authorName}
+                </Link>
+              ) : (
+                <span>{authorName}</span>
+              )}
+            </div>
+          )}
+          <span className="inline-flex items-center gap-1.5">
+            <Calendar className="h-3.5 w-3.5 text-ink-faint" aria-hidden="true" />
+            <time dateTime={data?.publish_date}>
+              {formatDateWithDay(data?.publish_date)}
+            </time>
+          </span>
+          <span className="inline-flex items-center gap-1.5">
+            <Clock className="h-3.5 w-3.5 text-ink-faint" aria-hidden="true" />
+            {readMins} min read
+          </span>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-3">
+          <ReadAloudButton
+            headline={data?.name}
+            summary={data?.short_description}
+            htmlBody={data?.long_description}
+          />
+          <ShareBar title={data?.name} url={canonicalUrl} />
+        </div>
+      </div>
+
+      {/* Featured Image */}
+      <figure className="my-8">
+        <div className="relative aspect-[16/9] w-full overflow-hidden rounded-xl bg-paper-subtle shadow-editorial">
+          <Image
+            src={data?.image || FALLBACK_IMG}
+            alt={data?.name || "Article cover"}
+            fill
+            priority
+            sizes="(max-width: 896px) 100vw, 896px"
+            className="object-cover"
+          />
+        </div>
+        {data?.name && (
+          <figcaption className="mt-2.5 text-xs text-ink-muted">
+            {data.name}
+            {data?.location ? ` — ${data.location}` : ""}
+          </figcaption>
+        )}
+      </figure>
+
+      {/* Article Body */}
+      <div className="mx-auto max-w-[68ch]">
+        <div
+          className="editorial-prose"
+          dangerouslySetInnerHTML={{ __html: data?.long_description || "" }}
+        />
+
+        {/* Tags */}
+        {data?.tags?.length > 0 && (
+          <div className="mt-10 flex flex-wrap items-center gap-2 border-t border-rule pt-6">
+            <span className="mr-1 text-xs font-bold uppercase tracking-wider text-ink-muted">
+              Topics:
+            </span>
+            {data.tags.map((item, index) => (
+              <Link
+                key={`${item?.name}-${index}`}
+                href={`/search?query=${encodeURIComponent(item?.name || "")}`}
+                className="rounded-full border border-rule bg-paper-subtle px-3 py-1 text-xs font-medium text-ink-secondary transition-colors hover:border-brand hover:text-brand"
+              >
+                #{item?.name}
+              </Link>
+            ))}
+          </div>
+        )}
+
+        <div className="mt-8">
+          <Link
+            href="/"
+            className="inline-flex items-center gap-2 text-sm font-semibold text-brand hover:underline"
+          >
+            <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+            Back to all stories
+          </Link>
+        </div>
+      </div>
+    </article>
+  );
+}

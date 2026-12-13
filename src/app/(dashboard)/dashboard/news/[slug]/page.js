@@ -1,22 +1,25 @@
-import NewsDetailForm from '@/ui/dashboard/news/NewsDetailForm'
-import { getSingleNews } from '@/utils/services/news.services';
-import React from 'react'
+import NewsDetailForm from "@/ui/dashboard/news/NewsDetailForm";
+import { getSingleNews } from "@/utils/services/news.services";
+import React from "react";
 
-const NewsDetail = async ({ params }) => {
-    const { slug } = params;
-    let data
-    try {
-        data = await getSingleNews(slug);
-        const formattedDate = new Date(data?.data?.publish_date).toISOString().split("T")[0];
-        data = { ...data?.data, publish_date: formattedDate }
-        console.log("data", data);
-    } catch (error) {
-        console.log("error", error);
+export default async function NewsDetail({ params }) {
+  const { slug } = await params;
+  let data = null;
+
+  try {
+    const res = await getSingleNews(slug);
+    const raw = res?.data;
+    if (raw) {
+      const parsedDate = raw.publish_date ? new Date(raw.publish_date) : null;
+      const formattedDate =
+        parsedDate && !isNaN(parsedDate.getTime())
+          ? parsedDate.toISOString().split("T")[0]
+          : "";
+      data = { ...raw, publish_date: formattedDate };
     }
+  } catch (error) {
+    console.error("Error loading news detail:", error);
+  }
 
-    return (
-        <NewsDetailForm defaultData={data} />
-    )
+  return <NewsDetailForm defaultData={data} />;
 }
-
-export default NewsDetail

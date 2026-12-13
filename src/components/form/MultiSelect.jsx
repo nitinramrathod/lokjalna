@@ -1,28 +1,54 @@
-import ErrorText from "@/ui/common/form.styld";
+"use client";
 import React from "react";
-import { Form } from "react-bootstrap";
-
 import Select from "react-select";
 
-const MultiSelect = ({ onChange, name, error, placeholder, label, defaultValue, options }) => {
+const selectStyles = {
+  control: (base, state) => ({
+    ...base,
+    minHeight: "40px",
+    borderRadius: "0.5rem",
+    backgroundColor: state.isFocused ? "#ffffff" : "#fafaf8",
+    borderColor: state.isFocused ? "#b91c1c" : "#e5e2da",
+    boxShadow: state.isFocused ? "0 0 0 2px rgba(185, 28, 28, 0.15)" : "none",
+    fontSize: "0.875rem",
+    "&:hover": {
+      borderColor: "#b91c1c",
+    },
+  }),
+};
+
+export default function MultiSelect({
+  onChange,
+  name,
+  id,
+  error,
+  placeholder,
+  label,
+  defaultValue,
+  options,
+}) {
+  const inputId = id || `${name || "multiselect"}-label`;
   return (
     <div>
-      <Form.Label htmlFor={name + "-label"}>{label}</Form.Label>
-
+      {label && (
+        <label
+          htmlFor={inputId}
+          className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-ink-secondary"
+        >
+          {label}
+        </label>
+      )}
       <Select
-        id={name + "-label"}
+        inputId={inputId}
         onChange={onChange}
         defaultValue={defaultValue}
         isMulti
         options={options}
-        className="basic-multi-select"
+        styles={selectStyles}
         classNamePrefix="select"
         placeholder={placeholder}
       />
-      {error && <ErrorText>{error}</ErrorText>}
-
+      {error && <p className="mt-1 text-xs font-medium text-red-600">{error}</p>}
     </div>
   );
-};
-
-export default MultiSelect;
+}

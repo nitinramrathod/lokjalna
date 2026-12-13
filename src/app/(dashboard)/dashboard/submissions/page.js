@@ -1,132 +1,85 @@
-"use client"
-import { trash_icon } from '@/assets/icons/dashboard.icon';
-import AddTag from '@/components/dashboard/AddTag';
-import DeleteButton from '@/components/dashboard/common';
-import Offcanvas from '@/components/dashboard/offcanvas/Offcanvas';
-import Table from '@/components/dashboard/table/Table';
-import { deleteSubmission, deleteTag, fetchSubmissions, fetchTags } from '@/utils/services/dashboard.services';
-import React, { useEffect, useState } from 'react'
+"use client";
+import React, { useEffect, useState } from "react";
+import DeleteButton from "@/components/dashboard/common";
+import Table from "@/components/dashboard/table/Table";
+import {
+  deleteSubmission,
+  fetchSubmissions,
+} from "@/utils/services/dashboard.services";
 
-const TAGS_HEADER = [
-    {
-        title: "Sr. No.",
-        minWidth: "70px"
-    },
-    {
-        title: "Name",
-        minWidth: "130px"
-    },
-    {
-        title: "Title",
-        minWidth: "90px"
-    },
-    {
-        title: "Description",
-        minWidth: "90px"
-    },
-    {
-        title: "Mobile",
-        minWidth: "90px"
-    },
-    {
-        title: "Email",
-        minWidth: "90px"
-    },
-    {
-        title: "Created On",
-        minWidth: "130px"
-    },
-    {
-        title: "Action",
-        minWidth: "90px"
+const HEADER = [
+  { title: "Sr. No.", minWidth: "70px" },
+  { title: "Name", minWidth: "140px" },
+  { title: "Subject", minWidth: "160px" },
+  { title: "Message", minWidth: "240px" },
+  { title: "Mobile", minWidth: "120px" },
+  { title: "Email", minWidth: "160px" },
+  { title: "Submitted On", minWidth: "120px" },
+  { title: "Action", minWidth: "90px" },
+];
+
+export default function SubmissionsList() {
+  const [data, setData] = useState([]);
+  const [loading, setLoading] = useState(true);
+
+  const fetchData = async () => {
+    try {
+      const res = await fetchSubmissions();
+      setData(res?.data?.data || []);
+    } catch (error) {
+      console.error("Error fetching submissions:", error);
+    } finally {
+      setLoading(false);
     }
-]
+  };
 
-const NewsList = () => {
-    const [data, setData] = useState([]);
-    const [loading, setLoading] = useState(true);
-    const [show, setShow] = useState(false);
+  useEffect(() => {
+    fetchData();
+  }, []);
 
-    const fetchData = async () => {
-        try {
-            const [categoryRes] = await Promise.all([
-                fetchSubmissions(),
-            ]);
-
-            setData(categoryRes?.data?.data);
-            setLoading(false);
-
-        } catch (error) {
-            setLoading(false);
-
-            console.error("Error fetching dropdown data:", error);
-        }
-    };
-
-    useEffect(() => {
-        fetchData();
-    }, [])
-
-    const showCanvas = () => setShow(true);
-    const hideCanvas = () => setShow(false);
-
-    const addButton = {
-        type: "button",
-        text: "Create Tag",
-        onClick: showCanvas
+  const handleDelete = async (id) => {
+    try {
+      await deleteSubmission(id);
+      fetchData();
+    } catch (err) {
+      console.error("Error deleting submission:", err);
     }
+  };
 
-    const handleDelete = (id) => {
-        deleteSubmission(id).then(res => {
-            console.log('res', res)
-            fetchData();
+  const formatShortDate = (val) => {
+    if (!val) return "--";
+    const d = new Date(val);
+    return isNaN(d.getTime()) ? "--" : d.toISOString().split("T")[0];
+  };
 
-        }).catch(err => {
-            console.log('err', err)
-
-        })
-    }
-
-
-    return (<>
-        <Table
-            // addButton={addButton}
-            loading={loading}
-            title="Submissions"
-            header={TAGS_HEADER}
-        >
-
-            {data?.map((item, index) => (<tr key={item?._id}>
-                <td>{index + 1}</td>
-                <td>{item?.name || "--"}</td>
-                <td>{item?.title || "--"}</td>
-                <td>{item?.message || "--"}</td>
-                <td>{item?.mobile || "--"}</td>
-                <td>{item?.email || "--"}</td>
-                <td>{new Date(item?.createdAt)?.toISOString()?.split("T")[0] || "--"}</td>
-                <td className='text-center' >
-                    <div className='action-wrapper'>
-                        <DeleteButton type="EDIT"/>
-                        <DeleteButton type="DELETE" onClick={(e) => handleDelete(item?._id)}/>
-                    </div>
-
-                </td>
-            </tr>))}
-
-        </Table>
-
-
-        <Offcanvas
-            show={show}
-            handleClose={hideCanvas}
-            title='Create Category'
-        >
-            <AddTag handleClose={hideCanvas} callback={fetchData} />
-        </Offcanvas>
-
-
-    </>
-    )
+  return (
+    <Table
+      loading={loading}
+      title="Reader Submissions"
+      subtitle="News tips, enquiries, and writer applications from Contact Us"
+      header={HEADER}
+      columns={HEADER.length}
+      noDataFound={!loading && data.length === 0}
+    >
+      {data.map((item, index) => (
+        <tr key={item?._id || index} className="hover:bg-paper/70">
+          <td className="font-medium text-ink-muted">{index + 1}</td>
+          <td className="font-semibold text-ink">{item?.name || "--"}</td>
+          <td className="font-medium text-ink">{item?.title || "--"}</td>
+          <td className="max-w-xs truncate" title={item?.message}>
+            {item?.message || "--"}
+          </td>
+          <td className="tabular-nums">{item?.mobile || "--"}</td>
+          <td>{item?.email || "--"}</td>
+          <td className="tabular-nums">{formatShortDate(item?.createdAt)}</td>
+          <td>
+            <DeleteButton
+              type="DELETE"
+              onClick={() => handleDelete(item?._id)}
+            />
+          </td>
+        </tr>
+      ))}
+    </Table>
+  );
 }
-
-export default NewsList

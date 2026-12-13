@@ -1,191 +1,142 @@
-import axios from "axios"
+import axios from "axios";
 import { getToken } from "../helper/localStorage";
 
+export const BASE_URL_V1 =
+  process.env.NEXT_PUBLIC_API_URL || "https://lokjyot-api.onrender.com/api/v1";
 
-export const BASE_URL_V1 = 'https://lokjyot-api.onrender.com/api/v1'
+const authHeaders = (isMultipart = true) => {
+  const token = getToken();
+  const headers = {};
+  if (isMultipart) {
+    headers["Content-Type"] = "multipart/form-data";
+  }
+  if (token) {
+    headers.Authorization = `Bearer ${token}`;
+  }
+  return headers;
+};
 
-const fetchCategories = () => {
-    return axios({
-        method: 'GET',
-        url: BASE_URL_V1 + '/category'
-    })
-}
+const fetchCategories = () =>
+  axios({
+    method: "GET",
+    url: `${BASE_URL_V1}/category`,
+  });
 
-const changeNewsStatus = (id, data) => {
-    const token = getToken();
+const changeNewsStatus = (id, data) =>
+  axios({
+    method: "POST",
+    url: `${BASE_URL_V1}/admin/news/change-status/${id}`,
+    headers: authHeaders(true),
+    data,
+  });
 
-    return axios({
-        method: 'POST',
-        url: BASE_URL_V1 + '/admin/news/change-status/' + id,
-        headers: {
-            'Content-Type': 'multipart/form-data',
-            Authorization: `Bearer ${token}`,
-        },
-        data,
-    })
-}
+const postCategory = (data) =>
+  axios({
+    method: "POST",
+    url: `${BASE_URL_V1}/category`,
+    headers: authHeaders(true),
+    data,
+  });
 
-const postCategory = (data) => {
-    const token = getToken();
+const postTag = (data) =>
+  axios({
+    method: "POST",
+    url: `${BASE_URL_V1}/tag`,
+    headers: authHeaders(true),
+    data,
+  });
 
-    return axios({
-        method: 'POST',
-        url: BASE_URL_V1 + '/category',
-        headers: {
-            'Content-Type': 'multipart/form-data',
-            Authorization: `Bearer ${token}`,
-        },
-        data,
-    })
-}
-const postTag = (data) => {
-    const token = getToken();
+const postUser = (data) =>
+  axios({
+    method: "POST",
+    url: `${BASE_URL_V1}/user`,
+    headers: authHeaders(true),
+    data,
+  });
 
-    return axios({
-        method: 'POST',
-        url: BASE_URL_V1 + '/tag',
-        headers: {
-            'Content-Type': 'multipart/form-data',
-            Authorization: `Bearer ${token}`,
-        },
-        data,
-    })
-}
-const postUser = (data) => {
-    const token = getToken();
+const updateUser = (data, id) =>
+  axios({
+    method: "PUT",
+    url: `${BASE_URL_V1}/user/${id}`,
+    headers: authHeaders(true),
+    data,
+  });
 
-    return axios({
-        method: 'POST',
-        url: BASE_URL_V1 + '/user',
-        headers: {
-            'Content-Type': 'multipart/form-data',
-            Authorization: `Bearer ${token}`,
-        },
-        data,
-    })
-}
-const updateUser = (data, id) => {
-    const token = getToken();
+const getUserDetail = (id) =>
+  axios({
+    method: "GET",
+    url: `${BASE_URL_V1}/user/${id}`,
+    headers: authHeaders(true),
+  });
 
-    return axios({
-        method: 'PUT',
-        url: BASE_URL_V1 + '/user/'+id,
-        headers: {
-            'Content-Type': 'multipart/form-data',
-            Authorization: `Bearer ${token}`,
-        },
-        data,
-    })
-}
-const getUserDetail = (id) => {
-    const token = getToken();
+const deleteTag = (id) =>
+  axios({
+    method: "DELETE",
+    url: `${BASE_URL_V1}/tag/${id}`,
+    headers: authHeaders(true),
+  });
 
-    return axios({
-        method: 'GET',
-        url: BASE_URL_V1 + '/user/'+id,
-        headers: {
-            'Content-Type': 'multipart/form-data',
-            Authorization: `Bearer ${token}`,
-        }
-    })
-}
-const deleteTag = (id) => {
-    const token = getToken();
+const deleteSubmission = (id) =>
+  axios({
+    method: "DELETE",
+    url: `${BASE_URL_V1}/submission/${id}`,
+    headers: authHeaders(true),
+  });
 
-    return axios({
-        method: 'DELETE',
-        url: BASE_URL_V1 + '/tag/' + id,
-        headers: {
-            'Content-Type': 'multipart/form-data',
-            Authorization: `Bearer ${token}`,
-        },
-    })
-}
-const deleteSubmission = (id) => {
-    const token = getToken();
-    return axios({
-        method: 'DELETE',
-        url: BASE_URL_V1 + '/submission/' + id,
-        headers: {
-            'Content-Type': 'multipart/form-data',
-            Authorization: `Bearer ${token}`,
-        },
-    })
-}
-const deleteUser = (id) => {
-    const token = getToken();
+const deleteUser = (id) =>
+  axios({
+    method: "DELETE",
+    url: `${BASE_URL_V1}/user/${id}`,
+    headers: authHeaders(true),
+  });
 
-    return axios({
-        method: 'DELETE',
-        url: BASE_URL_V1 + '/user/' + id,
-        headers: {
-            'Content-Type': 'multipart/form-data',
-            Authorization: `Bearer ${token}`,
-        },
-    })
-}
-const deleteCategory = (id) => {
-    const token = getToken();
+const deleteCategory = (id) =>
+  axios({
+    method: "DELETE",
+    url: `${BASE_URL_V1}/category/${id}`,
+    headers: authHeaders(true),
+  });
 
-    return axios({
-        method: 'DELETE',
-        url: BASE_URL_V1 + '/category/' + id,
-        headers: {
-            'Content-Type': 'multipart/form-data',
-            Authorization: `Bearer ${token}`,
-        },
-    })
-}
-const fetchTags = () => {
-    return axios({
-        method: 'GET',
-        url: BASE_URL_V1 + '/tag'
-    })
-}
-const fetchSubmissions = () => {
-    const token = getToken();
+const fetchTags = () =>
+  axios({
+    method: "GET",
+    url: `${BASE_URL_V1}/tag`,
+  });
 
-    return axios({
-        method: 'GET',
-        url: BASE_URL_V1 + '/submission',
-        headers: {
-            // 'Content-Type': 'multipart/form-data',
-            Authorization: `Bearer ${token}`,
-        },
-    })
-}
-const fetchUsers = () => {
-    return axios({
-        method: 'GET',
-        url: BASE_URL_V1 + '/user'
-    })
-}
-const fetchStats = () => {
-    const token = getToken();
+const fetchSubmissions = () =>
+  axios({
+    method: "GET",
+    url: `${BASE_URL_V1}/submission`,
+    headers: authHeaders(false),
+  });
 
-    return axios({
-        method: 'GET',
-        url: BASE_URL_V1 + '/dashboard/stats',
-         headers: {
-            Authorization: `Bearer ${token}`,
-        },
-    })
-}
+const fetchUsers = () =>
+  axios({
+    method: "GET",
+    url: `${BASE_URL_V1}/user`,
+  });
+
+const fetchStats = () =>
+  axios({
+    method: "GET",
+    url: `${BASE_URL_V1}/dashboard/stats`,
+    headers: authHeaders(false),
+  });
 
 export {
-    fetchCategories,
-    fetchTags,
-    fetchStats,
-    changeNewsStatus,
-    postCategory,
-    postTag,
-    deleteTag,
-    deleteCategory,
-    fetchUsers,
-    postUser,
-    getUserDetail,
-    deleteUser,
-    fetchSubmissions,
-    deleteSubmission,
-    updateUser
-}
+  fetchCategories,
+  fetchTags,
+  fetchStats,
+  changeNewsStatus,
+  postCategory,
+  postTag,
+  deleteTag,
+  deleteCategory,
+  fetchUsers,
+  postUser,
+  getUserDetail,
+  deleteUser,
+  fetchSubmissions,
+  deleteSubmission,
+  updateUser,
+};
