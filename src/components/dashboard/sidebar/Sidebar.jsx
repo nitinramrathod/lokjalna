@@ -6,7 +6,6 @@ import { usePathname } from "next/navigation";
 import {
   LayoutDashboard,
   Newspaper,
-  PlusCircle,
   FileText,
   FolderKanban,
   Tags,
@@ -14,13 +13,16 @@ import {
   Users,
   HelpCircle,
   Bell,
+  MapPin,
   LogOut,
   ChevronLeft,
   ChevronRight,
   X,
 } from "lucide-react";
 import { clearToken, clearUser } from "@/utils/helper/localStorage";
+import { logoutUser } from "@/utils/services/auth.services";
 import useAuth from "@/utils/helper/useAuth";
+import SignOutModal from "@/components/auth/SignOutModal";
 import logo from "@/assets/images/full-logo.svg";
 import shortLogo from "@/assets/images/short-logo.svg";
 
@@ -34,8 +36,16 @@ export default function Sidebar({
   const user = useAuth();
   const isAdmin = user?.role === "admin";
   const isEditorial = ["admin", "editor"].includes(user?.role);
+  const [signOutOpen, setSignOutOpen] = React.useState(false);
+  const [signingOut, setSigningOut] = React.useState(false);
 
   const handleLogOut = () => {
+    setSignOutOpen(true);
+  };
+
+  const confirmLogOut = async () => {
+    setSigningOut(true);
+    await logoutUser();
     clearToken();
     clearUser();
     window.location.href = "/";
@@ -44,10 +54,10 @@ export default function Sidebar({
   const navItems = [
     { label: "Dashboard", href: "/dashboard", icon: LayoutDashboard, show: true },
     { label: "News", href: "/dashboard/news", icon: Newspaper, show: true },
-    { label: "Create News", href: "/dashboard/news/add", icon: PlusCircle, show: true },
     { label: "Articles", href: "/dashboard/articles", icon: FileText, show: true },
     { label: "Categories", href: "/dashboard/categories", icon: FolderKanban, show: isEditorial },
     { label: "Tags", href: "/dashboard/tags", icon: Tags, show: isEditorial },
+    { label: "Locations", href: "/dashboard/locations", icon: MapPin, show: isAdmin },
     { label: "Submissions", href: "/dashboard/submissions", icon: Mail, show: isEditorial },
     { label: "FAQs", href: "/dashboard/faqs", icon: HelpCircle, show: isAdmin },
     { label: "Push Alerts", href: "/dashboard/notifications", icon: Bell, show: isEditorial },
@@ -94,7 +104,7 @@ export default function Sidebar({
     <>
       {/* Desktop Sidebar */}
       <aside
-        className={`hidden h-screen shrink-0 flex-col border-r border-rule bg-paper-card transition-all duration-200 lg:flex ${
+        className={`hidden h-screen sticky top-0 shrink-0 flex-col border-r border-rule bg-paper-card transition-all duration-200 lg:flex ${
           collapsed ? "w-[72px]" : "w-64"
         }`}
       >
@@ -172,6 +182,13 @@ export default function Sidebar({
           </aside>
         </div>
       )}
+
+      <SignOutModal
+        open={signOutOpen}
+        loading={signingOut}
+        onClose={() => setSignOutOpen(false)}
+        onConfirm={confirmLogOut}
+      />
     </>
   );
 }

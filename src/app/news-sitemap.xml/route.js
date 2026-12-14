@@ -1,4 +1,5 @@
 import { getNews } from "@/utils/services/news.services";
+import { transliterateSlug } from "@/utils/helper/slugify";
 
 export const dynamic = "force-dynamic";
 
@@ -31,9 +32,10 @@ export async function GET() {
     .map((item) => {
       const categorySlug =
         item?.category?.slug ||
-        item?.category?.name?.toLowerCase().replace(/\s+/g, "-") ||
+        transliterateSlug(item?.category?.name) ||
         "top-stories";
-      const loc = `${SITE_URL}/news/${encodeURIComponent(categorySlug)}/${item?._id}`;
+      const articleSlug = item?.slug || transliterateSlug(item?.name) || item?._id;
+      const loc = `${SITE_URL}/news/${encodeURIComponent(categorySlug)}/${encodeURIComponent(articleSlug)}`;
       const pubDate = new Date(
         item?.publish_date || item?.createdAt || Date.now()
       ).toISOString();

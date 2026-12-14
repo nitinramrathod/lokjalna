@@ -16,15 +16,17 @@ export default function AdminNotificationsPage() {
   });
   const [sending, setSending] = useState(false);
   const [logs, setLogs] = useState([]);
+  const [pagination, setPagination] = useState({ page: 1, limit: 20, total: 0, pages: 1 });
   const [activeSubscribers, setActiveSubscribers] = useState(0);
   const [loadingLogs, setLoadingLogs] = useState(true);
   const [feedback, setFeedback] = useState({ type: "", message: "" });
 
-  const loadLogs = useCallback(async () => {
+  const loadLogs = useCallback(async (pageNum = 1) => {
     setLoadingLogs(true);
     try {
-      const res = await adminGetPushLogs();
+      const res = await adminGetPushLogs(pageNum);
       setLogs(res?.data || []);
+      if (res?.pagination) setPagination(res.pagination);
       setActiveSubscribers(res?.activeSubscriptions || 0);
     } catch {
       // Ignore if unauthorized
@@ -197,6 +199,31 @@ export default function AdminNotificationsPage() {
                 ))}
               </tbody>
             </table>
+          </div>
+        )}
+        {pagination.total > 0 && (
+          <div className="flex items-center justify-between border-t border-rule px-6 py-3 text-xs text-ink-muted">
+            <span>
+              Page {pagination.page} of {Math.max(1, pagination.pages)} ({pagination.total} logs)
+            </span>
+            <div className="flex gap-2">
+              <button
+                type="button"
+                disabled={pagination.page <= 1}
+                onClick={() => loadLogs(pagination.page - 1)}
+                className="rounded-lg border border-rule px-3 py-1 font-medium disabled:opacity-45"
+              >
+                Prev
+              </button>
+              <button
+                type="button"
+                disabled={pagination.page >= pagination.pages}
+                onClick={() => loadLogs(pagination.page + 1)}
+                className="rounded-lg border border-rule px-3 py-1 font-medium disabled:opacity-45"
+              >
+                Next
+              </button>
+            </div>
           </div>
         )}
       </div>

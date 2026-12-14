@@ -261,11 +261,10 @@ export default function Navigation() {
               className="flex h-9 w-9 items-center justify-center overflow-hidden rounded-full border border-rule bg-brand text-sm font-bold text-white transition-transform hover:scale-105"
             >
               {user?.image ? (
-                <Image
+                <img
                   src={user.image}
-                  width={36}
-                  height={36}
                   alt={user.name || "User"}
+                  referrerPolicy="no-referrer"
                   className="h-full w-full object-cover"
                 />
               ) : (

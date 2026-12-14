@@ -2,7 +2,7 @@ import axios from "axios";
 import { getToken } from "../helper/localStorage";
 
 export const BASE_URL_V1 =
-  process.env.NEXT_PUBLIC_API_URL || "https://lokjyot-api.onrender.com/api/v1";
+  process.env.NEXT_PUBLIC_API_URL || "http://localhost:3000/api/v1";
 
 const authHeaders = (isMultipart = true) => {
   const token = getToken();
@@ -16,10 +16,11 @@ const authHeaders = (isMultipart = true) => {
   return headers;
 };
 
-const fetchCategories = () =>
+const fetchCategories = (params = {}) =>
   axios({
     method: "GET",
     url: `${BASE_URL_V1}/category`,
+    params,
   });
 
 const changeNewsStatus = (id, data) =>
@@ -97,23 +98,26 @@ const deleteCategory = (id) =>
     headers: authHeaders(true),
   });
 
-const fetchTags = () =>
+const fetchTags = (params = {}) =>
   axios({
     method: "GET",
     url: `${BASE_URL_V1}/tag`,
+    params,
   });
 
-const fetchSubmissions = () =>
+const fetchSubmissions = (params = {}) =>
   axios({
     method: "GET",
     url: `${BASE_URL_V1}/submission`,
+    params,
     headers: authHeaders(false),
   });
 
-const fetchUsers = () =>
+const fetchUsers = (params = {}) =>
   axios({
     method: "GET",
     url: `${BASE_URL_V1}/user`,
+    params,
     headers: authHeaders(false),
   });
 

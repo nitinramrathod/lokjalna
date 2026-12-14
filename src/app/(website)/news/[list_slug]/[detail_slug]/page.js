@@ -68,14 +68,16 @@ export default async function NewsDetail({ params }) {
 
   try {
     const relatedRes = await getRelatedNews(detail_slug, 6);
-    relatedList = (relatedRes?.data || []).filter((item) => item?._id !== detail_slug);
+    relatedList = (relatedRes?.data || []).filter(
+      (item) => item?._id !== data?._id && item?.slug !== detail_slug
+    );
   } catch (error) {
     console.error("Failed to fetch related news:", error);
   }
 
   const canonical = `https://jalnalokjyot.vercel.app/news/${encodeURIComponent(
     list_slug
-  )}/${detail_slug}`;
+  )}/${encodeURIComponent(data?.slug || detail_slug)}`;
 
   return (
     <>

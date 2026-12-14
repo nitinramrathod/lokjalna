@@ -33,13 +33,25 @@ export default async function Home() {
   const breakingItems = newsList.filter((item) => item.isBreaking);
   const tickerItems = breakingItems.length > 0 ? breakingItems : newsList.slice(0, 8);
 
-  const heroFeatured = newsList.find((item) => item.isFeatured) || newsList[0];
-  const trending = newsList
-    .filter((item) => item._id !== heroFeatured?._id)
-    .slice(0, 4);
+  const heroFeatured =
+    newsList.find((item) => item.placements?.includes("hero") || item.isFeatured) ||
+    newsList[0];
 
-  const latestFeed = newsList.slice(0, 6);
-  const regionalInitial = newsList.slice(0, 6);
+  const trendingPinned = newsList.filter(
+    (item) => item._id !== heroFeatured?._id && item.placements?.includes("trending")
+  );
+  const trendingFallback = newsList.filter(
+    (item) => item._id !== heroFeatured?._id && !item.placements?.includes("trending")
+  );
+  const trending = [...trendingPinned, ...trendingFallback].slice(0, 4);
+
+  const latestPinned = newsList.filter((item) => item.placements?.includes("latest"));
+  const latestFallback = newsList.filter((item) => !item.placements?.includes("latest"));
+  const latestFeed = [...latestPinned, ...latestFallback].slice(0, 6);
+
+  const regionalPinned = newsList.filter((item) => item.placements?.includes("regional"));
+  const regionalFallback = newsList.filter((item) => !item.placements?.includes("regional"));
+  const regionalInitial = [...regionalPinned, ...regionalFallback].slice(0, 6);
 
   // Group articles by their existing categories (up to 6 categories)
   const categoryMap = new Map();

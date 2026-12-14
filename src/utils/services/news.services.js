@@ -137,6 +137,18 @@ async function trackNewsView(id) {
   }
 }
 
+async function toggleNewsFlags(id, data) {
+  const token = getToken();
+  return axios({
+    method: "PATCH",
+    url: `${BASE_URL_V1}/admin/news/${id}/flags`,
+    data,
+    headers: {
+      Authorization: `Bearer ${token}`,
+    },
+  });
+}
+
 export {
   getNews,
   postNews,
@@ -145,6 +157,7 @@ export {
   trackNewsView,
   updateNews,
   deleteNews,
+  toggleNewsFlags,
   adminGetNews,
   adminGetArticles,
 };

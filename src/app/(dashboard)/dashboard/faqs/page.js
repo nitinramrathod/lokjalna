@@ -1,13 +1,22 @@
 "use client";
 
 import React, { useCallback, useEffect, useState } from "react";
-import { Edit2, Loader2, Plus, Trash2, X } from "lucide-react";
+import { Edit2, Search, Trash2, X } from "lucide-react";
+import Table from "@/components/dashboard/table/Table";
 import {
   adminGetFaqs,
   createFaq,
   deleteFaq,
   updateFaq,
 } from "@/utils/services/faq.services";
+
+const HEADER = [
+  { title: "Order", minWidth: "70px" },
+  { title: "Question", minWidth: "280px" },
+  { title: "Category", minWidth: "140px" },
+  { title: "Status", minWidth: "110px" },
+  { title: "Actions", minWidth: "110px" },
+];
 
 const EMPTY_FORM = {
   question: "",
@@ -17,8 +26,12 @@ const EMPTY_FORM = {
   status: "published",
 };
 
+const LIMIT = 10;
+
 export default function AdminFaqsPage() {
   const [faqs, setFaqs] = useState([]);
+  const [pagination, setPagination] = useState({ page: 1, limit: LIMIT, total: 0, pages: 1 });
+  const [filters, setFilters] = useState({ search: "", status: "" });
   const [loading, setLoading] = useState(true);
   const [modalOpen, setModalOpen] = useState(false);
   const [editingId, setEditingId] = useState(null);
@@ -27,21 +40,28 @@ export default function AdminFaqsPage() {
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
 
-  const loadFaqs = useCallback(async () => {
-    setLoading(true);
-    try {
-      const res = await adminGetFaqs();
-      setFaqs(res?.data || []);
-    } catch {
-      setError("Failed to load FAQs.");
-    } finally {
-      setLoading(false);
-    }
-  }, []);
+  const loadFaqs = useCallback(
+    async (pageNum = 1, activeFilters = filters) => {
+      setLoading(true);
+      try {
+        const params = { page: pageNum, limit: LIMIT };
+        if (activeFilters.search) params.search = activeFilters.search;
+        if (activeFilters.status) params.status = activeFilters.status;
+        const res = await adminGetFaqs(params);
+        setFaqs(res?.data || []);
+        if (res?.pagination) setPagination(res.pagination);
+      } catch {
+        setError("Failed to load FAQs.");
+      } finally {
+        setLoading(false);
+      }
+    },
+    [filters]
+  );
 
   useEffect(() => {
-    loadFaqs();
-  }, [loadFaqs]);
+    loadFaqs(1, filters);
+  }, [loadFaqs, filters]);
 
   const openCreateModal = () => {
     setEditingId(null);
@@ -81,7 +101,7 @@ export default function AdminFaqsPage() {
         setSuccess("FAQ created successfully.");
       }
       setModalOpen(false);
-      await loadFaqs();
+      await loadFaqs(pagination.page, filters);
       setTimeout(() => setSuccess(""), 3000);
     } catch (err) {
       setError(err?.response?.data?.message || "Failed to save FAQ.");
@@ -94,7 +114,7 @@ export default function AdminFaqsPage() {
     if (!window.confirm("Delete this FAQ permanently?")) return;
     try {
       await deleteFaq(id);
-      setFaqs((prev) => prev.filter((item) => item._id !== id));
+      await loadFaqs(pagination.page, filters);
       setSuccess("FAQ deleted.");
       setTimeout(() => setSuccess(""), 3000);
     } catch {
@@ -102,25 +122,32 @@ export default function AdminFaqsPage() {
     }
   };
 
-  return (
-    <div className="space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <h1 className="font-serif text-2xl font-bold text-ink">FAQ Management</h1>
-          <p className="text-sm text-ink-muted">
-            Create, categorize, order, and publish Frequently Asked Questions.
-          </p>
-        </div>
-        <button
-          type="button"
-          onClick={openCreateModal}
-          className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg bg-brand hover:bg-brand-hover text-white text-sm font-semibold self-start"
-        >
-          <Plus className="w-4 h-4" />
-          Add New FAQ
-        </button>
+  const filterBar = (
+    <div className="flex flex-wrap items-center gap-3">
+      <div className="relative flex-1 min-w-[200px] max-w-xs">
+        <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-ink-muted" />
+        <input
+          type="search"
+          value={filters.search}
+          onChange={(e) => setFilters((p) => ({ ...p, search: e.target.value }))}
+          placeholder="Search question or answer..."
+          className="h-9 w-full rounded-lg border border-rule bg-paper pl-8 pr-3 text-xs text-ink focus:border-brand focus:outline-none"
+        />
       </div>
+      <select
+        value={filters.status}
+        onChange={(e) => setFilters((p) => ({ ...p, status: e.target.value }))}
+        className="h-9 rounded-lg border border-rule bg-paper px-3 text-xs text-ink focus:border-brand focus:outline-none"
+      >
+        <option value="">All Statuses</option>
+        <option value="published">Published</option>
+        <option value="draft">Draft</option>
+      </select>
+    </div>
+  );
 
+  return (
+    <div className="space-y-4">
       {success && (
         <div className="rounded-lg border border-emerald-300 bg-emerald-50 px-4 py-2.5 text-sm text-emerald-800">
           {success}
@@ -133,78 +160,65 @@ export default function AdminFaqsPage() {
         </div>
       )}
 
-      <div className="rounded-xl border border-rule bg-paper-card overflow-hidden">
-        {loading ? (
-          <div className="p-10 flex items-center justify-center gap-2 text-sm text-ink-muted">
-            <Loader2 className="w-4 h-4 animate-spin" /> Loading FAQs...
-          </div>
-        ) : faqs.length === 0 ? (
-          <div className="p-12 text-center text-sm text-ink-muted">
-            No FAQs created yet. Click &ldquo;Add New FAQ&rdquo; to create your first entry.
-          </div>
-        ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-sm">
-              <thead className="bg-paper-subtle border-b border-rule text-xs uppercase text-ink-muted">
-                <tr>
-                  <th className="px-4 py-3">Order</th>
-                  <th className="px-4 py-3">Question</th>
-                  <th className="px-4 py-3">Category</th>
-                  <th className="px-4 py-3">Status</th>
-                  <th className="px-4 py-3 text-right">Actions</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-rule">
-                {faqs.map((faq) => (
-                  <tr key={faq._id} className="hover:bg-paper-subtle/50">
-                    <td className="px-4 py-3 font-mono text-xs">{faq.displayOrder ?? 0}</td>
-                    <td className="px-4 py-3 font-medium max-w-md">
-                      <div className="line-clamp-1">{faq.question}</div>
-                      <div className="text-xs text-ink-muted line-clamp-1 mt-0.5">
-                        {faq.answer}
-                      </div>
-                    </td>
-                    <td className="px-4 py-3 text-xs">{faq.category}</td>
-                    <td className="px-4 py-3">
-                      <span
-                        className={`inline-block px-2.5 py-0.5 rounded-full text-[11px] font-semibold uppercase ${
-                          faq.status === "published"
-                            ? "bg-emerald-100 text-emerald-800"
-                            : "bg-zinc-200 text-zinc-700"
-                        }`}
-                      >
-                        {faq.status}
-                      </span>
-                    </td>
-                    <td className="px-4 py-3 text-right">
-                      <div className="inline-flex items-center gap-1.5">
-                        <button
-                          type="button"
-                          onClick={() => openEditModal(faq)}
-                          aria-label="Edit FAQ"
-                          className="p-1.5 rounded-lg hover:bg-paper-subtle text-ink-secondary"
-                        >
-                          <Edit2 className="w-4 h-4" />
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => handleDelete(faq._id)}
-                          aria-label="Delete FAQ"
-                          className="p-1.5 rounded-lg hover:bg-red-50 text-red-600"
-                        >
-                          <Trash2 className="w-4 h-4" />
-                        </button>
-                      </div>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </div>
+      <Table
+        title="FAQ Management"
+        subtitle="Create, categorize, order, and publish Frequently Asked Questions"
+        loading={loading}
+        filters={filterBar}
+        pagination={pagination}
+        onPageChange={(nextPage) => loadFaqs(nextPage, filters)}
+        header={HEADER}
+        columns={HEADER.length}
+        noDataFound={!loading && faqs.length === 0}
+        addButton={{
+          text: "Add New FAQ",
+          onClick: openCreateModal,
+          type: "button",
+        }}
+      >
+        {faqs.map((faq) => (
+          <tr key={faq._id} className="hover:bg-paper/70">
+            <td className="font-mono text-xs">{faq.displayOrder ?? 0}</td>
+            <td className="font-medium max-w-md">
+              <div className="line-clamp-1 text-ink">{faq.question}</div>
+              <div className="text-xs text-ink-muted line-clamp-1 mt-0.5">{faq.answer}</div>
+            </td>
+            <td className="text-xs">{faq.category}</td>
+            <td>
+              <span
+                className={`inline-block px-2.5 py-0.5 rounded-full text-[11px] font-semibold uppercase ${
+                  faq.status === "published"
+                    ? "bg-emerald-100 text-emerald-800"
+                    : "bg-zinc-200 text-zinc-700"
+                }`}
+              >
+                {faq.status}
+              </span>
+            </td>
+            <td>
+              <div className="inline-flex items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => openEditModal(faq)}
+                  aria-label="Edit FAQ"
+                  className="p-1.5 rounded-lg hover:bg-paper-subtle text-ink-secondary"
+                >
+                  <Edit2 className="w-4 h-4" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleDelete(faq._id)}
+                  aria-label="Delete FAQ"
+                  className="p-1.5 rounded-lg hover:bg-red-50 text-red-600"
+                >
+                  <Trash2 className="w-4 h-4" />
+                </button>
+              </div>
+            </td>
+          </tr>
+        ))}
+      </Table>
 
-      {/* Add / Edit Modal */}
       {modalOpen && (
         <div
           role="dialog"

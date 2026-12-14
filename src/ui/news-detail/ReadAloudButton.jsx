@@ -223,10 +223,11 @@ export default function ReadAloudButton({
       <button
         type="button"
         onClick={startReading}
-        className="inline-flex h-9 items-center gap-2 rounded-full border border-brand/30 bg-brand-light px-4 text-xs font-semibold text-brand transition-colors hover:bg-brand hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/40"
+        aria-label="Listen to this article"
+        className="inline-flex items-center gap-1.5 rounded-full border border-brand bg-brand px-3.5 py-1.5 text-xs font-semibold text-white shadow-sm transition-all hover:bg-brand-hover hover:shadow focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/50"
       >
-        <Volume2 className="h-4 w-4" aria-hidden="true" />
-        <span>Read News</span>
+        <Volume2 className="h-3.5 w-3.5" aria-hidden="true" />
+        <span>Listen / Read</span>
       </button>
     );
   }

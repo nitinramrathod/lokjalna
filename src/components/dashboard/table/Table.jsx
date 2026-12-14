@@ -1,6 +1,6 @@
 import React from "react";
 import Link from "next/link";
-import { Plus, Inbox } from "lucide-react";
+import { Plus, Inbox, ChevronLeft, ChevronRight } from "lucide-react";
 import Button from "@/components/ui/Button";
 import { Skeleton } from "@/components/ui/Skeleton";
 
@@ -10,11 +10,18 @@ export default function Table({
   header = [],
   children,
   addButton,
+  filters,
+  pagination,
+  onPageChange,
   loading = false,
   noDataFound = false,
   columns,
 }) {
   const colCount = columns || header.length || 5;
+  const page = pagination?.page || 1;
+  const pages = pagination?.pages || 1;
+  const total = pagination?.total || 0;
+  const limit = pagination?.limit || 10;
 
   return (
     <div className="overflow-hidden rounded-xl border border-rule bg-paper-card shadow-editorial">
@@ -46,6 +53,13 @@ export default function Table({
           )
         )}
       </div>
+
+      {/* Optional Filter Bar */}
+      {filters && (
+        <div className="border-b border-rule bg-paper-subtle/60 px-5 py-3.5 sm:px-6">
+          {filters}
+        </div>
+      )}
 
       {/* Responsive Table */}
       <div className="overflow-x-auto">
@@ -81,7 +95,7 @@ export default function Table({
                   <Inbox className="mx-auto h-9 w-9 text-ink-faint" aria-hidden="true" />
                   <p className="mt-2 font-medium text-ink">No records found</p>
                   <p className="mt-0.5 text-xs text-ink-muted">
-                    There are currently no items to display.
+                    Try adjusting your filters or create a new record.
                   </p>
                 </td>
               </tr>
@@ -91,6 +105,41 @@ export default function Table({
           </tbody>
         </table>
       </div>
+
+      {/* Pagination Footer */}
+      {pagination && total > 0 && (
+        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-rule bg-paper-subtle/40 px-5 py-3.5 text-xs text-ink-muted sm:px-6">
+          <span>
+            Showing <strong className="text-ink">{(page - 1) * limit + 1}</strong>–
+            <strong className="text-ink">{Math.min(page * limit, total)}</strong> of{" "}
+            <strong className="text-ink">{total}</strong>
+          </span>
+
+          <div className="flex items-center gap-1.5">
+            <button
+              type="button"
+              disabled={page <= 1}
+              onClick={() => onPageChange?.(page - 1)}
+              className="inline-flex h-8 items-center gap-1 rounded-lg border border-rule bg-paper-card px-2.5 font-medium text-ink-secondary hover:border-brand disabled:opacity-45"
+            >
+              <ChevronLeft className="h-3.5 w-3.5" />
+              Prev
+            </button>
+            <span className="px-2 font-medium text-ink">
+              Page {page} of {Math.max(1, pages)}
+            </span>
+            <button
+              type="button"
+              disabled={page >= pages}
+              onClick={() => onPageChange?.(page + 1)}
+              className="inline-flex h-8 items-center gap-1 rounded-lg border border-rule bg-paper-card px-2.5 font-medium text-ink-secondary hover:border-brand disabled:opacity-45"
+            >
+              Next
+              <ChevronRight className="h-3.5 w-3.5" />
+            </button>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

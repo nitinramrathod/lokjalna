@@ -4,15 +4,17 @@ import Image from "next/image";
 import { Clock, MapPin } from "lucide-react";
 import Badge from "@/components/ui/Badge";
 import { formatDateToReadable, calculateReadingTime } from "@/utils/helper/dateFormater";
+import { transliterateSlug } from "@/utils/helper/slugify";
 
 const FALLBACK_IMG = "/images/placeholders/card-placeholder.png";
 
 export function getArticleUrl(item, listSlug = "top-stories") {
   const categorySlug =
     item?.category?.slug ||
-    item?.category?.name?.toLowerCase().replace(/\s+/g, "-") ||
+    transliterateSlug(item?.category?.name) ||
     listSlug;
-  return `/news/${encodeURIComponent(categorySlug)}/${item?._id}`;
+  const articleSlug = item?.slug || transliterateSlug(item?.name) || item?._id;
+  return `/news/${encodeURIComponent(categorySlug)}/${encodeURIComponent(articleSlug)}`;
 }
 
 export default function NewsCard({

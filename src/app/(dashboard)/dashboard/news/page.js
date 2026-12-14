@@ -1,12 +1,20 @@
 "use client";
-import React, { useEffect, useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
+import { Search } from "lucide-react";
 import Table from "@/components/dashboard/table/Table";
 import Badge from "@/components/ui/Badge";
-import DeleteButton from "@/components/dashboard/common";
+import NewsRowActions from "@/components/dashboard/NewsRowActions";
 import useAuth from "@/utils/helper/useAuth";
-import { changeNewsStatus } from "@/utils/services/dashboard.services";
-import { adminGetNews, deleteNews } from "@/utils/services/news.services";
+import {
+  changeNewsStatus,
+  fetchCategories,
+} from "@/utils/services/dashboard.services";
+import {
+  adminGetNews,
+  deleteNews,
+  toggleNewsFlags,
+} from "@/utils/services/news.services";
 
 const NEWS_HEADER = [
   { title: "Sr. No.", minWidth: "70px" },
@@ -24,26 +32,57 @@ const AddButton = {
   type: "link",
 };
 
+const LIMIT = 10;
+
 export default function NewsList() {
   const [data, setData] = useState([]);
+  const [categories, setCategories] = useState([]);
+  const [pagination, setPagination] = useState({ page: 1, limit: LIMIT, total: 0, pages: 1 });
+  const [filters, setFilters] = useState({
+    name: "",
+    status: "",
+    category: "",
+    start_date: "",
+    end_date: "",
+  });
   const [loading, setLoading] = useState(true);
   const user = useAuth();
-  const isAdmin = user?.role === "admin";
-
-  const fetchData = async () => {
-    try {
-      const res = await adminGetNews();
-      setData(res?.data?.data || []);
-    } catch (error) {
-      console.error("Error fetching news:", error);
-    } finally {
-      setLoading(false);
-    }
-  };
+  const isEditorial = ["admin", "editor"].includes(user?.role);
 
   useEffect(() => {
-    fetchData();
+    fetchCategories()
+      .then((res) => setCategories(res?.data?.data || []))
+      .catch(() => {});
   }, []);
+
+  const fetchData = useCallback(
+    async (pageNum = 1, activeFilters = filters) => {
+      setLoading(true);
+      try {
+        const params = { page: pageNum, limit: LIMIT };
+        if (activeFilters.name) params.name = activeFilters.name;
+        if (activeFilters.status) params.status = activeFilters.status;
+        if (activeFilters.category) params.category = activeFilters.category;
+        if (activeFilters.start_date) params.start_date = activeFilters.start_date;
+        if (activeFilters.end_date) params.end_date = activeFilters.end_date;
+
+        const res = await adminGetNews(params);
+        setData(res?.data?.data || []);
+        if (res?.data?.pagination) {
+          setPagination(res.data.pagination);
+        }
+      } catch (error) {
+        console.error("Error fetching news:", error);
+      } finally {
+        setLoading(false);
+      }
+    },
+    [filters]
+  );
+
+  useEffect(() => {
+    fetchData(1, filters);
+  }, [fetchData, filters]);
 
   const handleChangeStatus = async (id, currentStatus) => {
     const status =
@@ -52,7 +91,7 @@ export default function NewsList() {
         : "inactive";
     try {
       await changeNewsStatus(id, { status });
-      fetchData();
+      fetchData(pagination.page, filters);
     } catch (err) {
       console.error("Error changing status:", err);
     }
@@ -61,9 +100,27 @@ export default function NewsList() {
   const handleDelete = async (id) => {
     try {
       await deleteNews(id);
-      fetchData();
+      fetchData(pagination.page, filters);
     } catch (error) {
       console.error("Error deleting news:", error);
+    }
+  };
+
+  const handleToggleBreaking = async (id, isBreaking) => {
+    try {
+      await toggleNewsFlags(id, { isBreaking });
+      fetchData(pagination.page, filters);
+    } catch (error) {
+      console.error("Error updating breaking flag:", error);
+    }
+  };
+
+  const handleToggleFeatured = async (id, isFeatured) => {
+    try {
+      await toggleNewsFlags(id, { isFeatured });
+      fetchData(pagination.page, filters);
+    } catch (error) {
+      console.error("Error updating featured flag:", error);
     }
   };
 
@@ -73,19 +130,97 @@ export default function NewsList() {
     return isNaN(d.getTime()) ? "--" : d.toISOString().split("T")[0];
   };
 
+  const filterBar = (
+    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5">
+      <div className="relative">
+        <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-ink-muted" />
+        <input
+          type="search"
+          value={filters.name}
+          onChange={(e) => setFilters((p) => ({ ...p, name: e.target.value }))}
+          placeholder="Search title..."
+          className="h-9 w-full rounded-lg border border-rule bg-paper pl-8 pr-3 text-xs text-ink focus:border-brand focus:outline-none"
+        />
+      </div>
+
+      <select
+        value={filters.category}
+        onChange={(e) => setFilters((p) => ({ ...p, category: e.target.value }))}
+        className="h-9 rounded-lg border border-rule bg-paper px-3 text-xs text-ink focus:border-brand focus:outline-none"
+      >
+        <option value="">All Categories</option>
+        {categories.map((cat) => (
+          <option key={cat._id} value={cat._id}>
+            {cat.name}
+          </option>
+        ))}
+      </select>
+
+      <select
+        value={filters.status}
+        onChange={(e) => setFilters((p) => ({ ...p, status: e.target.value }))}
+        className="h-9 rounded-lg border border-rule bg-paper px-3 text-xs text-ink focus:border-brand focus:outline-none"
+      >
+        <option value="">All Statuses</option>
+        <option value="active">Active</option>
+        <option value="pending">Pending</option>
+        <option value="inactive">Inactive</option>
+        <option value="rejected">Rejected</option>
+      </select>
+
+      <input
+        type="date"
+        aria-label="From date"
+        value={filters.start_date}
+        onChange={(e) => setFilters((p) => ({ ...p, start_date: e.target.value }))}
+        className="h-9 rounded-lg border border-rule bg-paper px-3 text-xs text-ink focus:border-brand focus:outline-none"
+      />
+
+      <div className="flex items-center gap-2">
+        <input
+          type="date"
+          aria-label="To date"
+          value={filters.end_date}
+          onChange={(e) => setFilters((p) => ({ ...p, end_date: e.target.value }))}
+          className="h-9 flex-1 rounded-lg border border-rule bg-paper px-3 text-xs text-ink focus:border-brand focus:outline-none"
+        />
+        {(filters.name ||
+          filters.status ||
+          filters.category ||
+          filters.start_date ||
+          filters.end_date) && (
+          <button
+            type="button"
+            onClick={() =>
+              setFilters({ name: "", status: "", category: "", start_date: "", end_date: "" })
+            }
+            className="text-xs font-semibold text-brand hover:underline shrink-0"
+          >
+            Reset
+          </button>
+        )}
+      </div>
+    </div>
+  );
+
   return (
     <Table
       title="News Management"
       subtitle="Create, edit, publish, and moderate news stories"
       loading={loading}
       addButton={AddButton}
+      filters={filterBar}
+      pagination={pagination}
+      onPageChange={(nextPage) => fetchData(nextPage, filters)}
       header={NEWS_HEADER}
       columns={NEWS_HEADER.length}
       noDataFound={!loading && data.length === 0}
     >
       {data.map((item, index) => (
         <tr key={item?._id || index} className="hover:bg-paper/70">
-          <td className="font-medium text-ink-muted">{index + 1}</td>
+          <td className="font-medium text-ink-muted">
+            {(pagination.page - 1) * pagination.limit + index + 1}
+          </td>
           <td>
             <Link
               href={`/dashboard/news/${item?._id}`}
@@ -98,42 +233,28 @@ export default function NewsList() {
           <td className="tabular-nums">{formatShortDate(item?.publish_date)}</td>
           <td>{item?.category?.name || "--"}</td>
           <td>
-            <Badge
-              tone={
-                item?.status === "active"
-                  ? "success"
-                  : item?.status === "pending"
-                  ? "warning"
-                  : "neutral"
-              }
-            >
-              {item?.status || "--"}
-            </Badge>
-          </td>
-          <td>
-            <div className="flex items-center gap-2">
-              <Link
-                href={`/dashboard/news/${item?._id}`}
-                className="inline-flex h-8 items-center rounded-md border border-rule bg-paper-card px-2.5 text-xs font-semibold text-ink-secondary transition-colors hover:border-brand hover:text-brand"
-              >
-                Edit
-              </Link>
-              {isAdmin && (
-                <>
-                  <button
-                    type="button"
-                    onClick={() => handleChangeStatus(item?._id, item?.status)}
-                    className="inline-flex h-8 items-center rounded-md border border-rule bg-paper-subtle px-2.5 text-xs font-semibold text-ink transition-colors hover:border-ink/40"
-                  >
-                    {item?.status === "active" ? "Deactivate" : "Activate"}
-                  </button>
-                  <DeleteButton
-                    type="DELETE"
-                    onClick={() => handleDelete(item?._id)}
-                  />
-                </>
+            <div className="flex flex-wrap items-center gap-1.5">
+              <Badge tone={item?.status === "active" ? "success" : "warning"}>
+                {item?.status || "pending"}
+              </Badge>
+              {item?.isBreaking && (
+                <Badge tone="brand">Breaking</Badge>
+              )}
+              {item?.isFeatured && (
+                <Badge tone="neutral">Hero</Badge>
               )}
             </div>
+          </td>
+          <td>
+            <NewsRowActions
+              item={item}
+              editHref={`/dashboard/news/${item?._id}`}
+              isEditorial={isEditorial}
+              onToggleStatus={handleChangeStatus}
+              onToggleBreaking={handleToggleBreaking}
+              onToggleFeatured={handleToggleFeatured}
+              onDelete={handleDelete}
+            />
           </td>
         </tr>
       ))}

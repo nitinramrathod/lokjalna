@@ -3,7 +3,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { ArrowLeft, Calendar, ChevronRight, Clock, MapPin, User } from "lucide-react";
 import Badge from "@/components/ui/Badge";
-import BookmarkButton from "@/components/news/BookmarkButton";
+import ArticleEngagementBar from "@/components/news/ArticleEngagementBar";
 import ArticleViewTracker from "./ArticleViewTracker";
 import ShareBar from "./ShareBar";
 import ReadAloudButton from "./ReadAloudButton";
@@ -45,7 +45,7 @@ export default function Landing({ data, listSlug = "local-news" }) {
     : null;
   const canonicalUrl = `https://jalnalokjyot.vercel.app/news/${encodeURIComponent(
     listSlug
-  )}/${data?._id}`;
+  )}/${encodeURIComponent(data?.slug || data?._id)}`;
 
   return (
     <article className="mx-auto max-w-4xl py-8 sm:py-10">
@@ -84,7 +84,18 @@ export default function Landing({ data, listSlug = "local-news" }) {
             </span>
           )}
         </div>
-        <BookmarkButton newsId={data?._id} />
+        <div className="flex flex-wrap items-center gap-2">
+          <ReadAloudButton
+            headline={data?.name}
+            summary={data?.short_description}
+            htmlBody={data?.long_description}
+          />
+          <ArticleEngagementBar
+            newsId={data?._id}
+            initialLikes={data?.likesCount || 0}
+            initialBookmarks={data?.bookmarksCount || 0}
+          />
+        </div>
       </div>
 
       {/* Headline */}
@@ -126,14 +137,7 @@ export default function Landing({ data, listSlug = "local-news" }) {
           </span>
         </div>
 
-        <div className="flex flex-wrap items-center gap-3">
-          <ReadAloudButton
-            headline={data?.name}
-            summary={data?.short_description}
-            htmlBody={data?.long_description}
-          />
-          <ShareBar title={data?.name} url={canonicalUrl} />
-        </div>
+        <ShareBar title={data?.name} url={canonicalUrl} />
       </div>
 
       {/* Featured Image */}

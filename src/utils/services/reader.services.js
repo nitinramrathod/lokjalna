@@ -45,5 +45,26 @@ export const removeBookmark = async (newsId) => {
 
 export const checkBookmark = async (newsId) => {
   const res = await api.get(`/bookmarks/check/${newsId}`);
-  return Boolean(res.data?.saved);
+  return {
+    saved: Boolean(res.data?.saved),
+    count: Number(res.data?.count) || 0,
+  };
+};
+
+export const getLikeStatus = async (newsId) => {
+  const res = await api.get(`/likes/${newsId}`);
+  return {
+    liked: Boolean(res.data?.liked),
+    count: Number(res.data?.count) || 0,
+  };
+};
+
+export const likeArticle = async (newsId) => {
+  const res = await api.post(`/likes/${newsId}`);
+  return res.data;
+};
+
+export const unlikeArticle = async (newsId) => {
+  const res = await api.delete(`/likes/${newsId}`);
+  return res.data;
 };

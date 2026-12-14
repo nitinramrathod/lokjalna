@@ -134,8 +134,10 @@ export default async function NewsList({ params, searchParams }) {
   } else if (list_slug === "articles") {
     queryParams.type = "article";
   } else if (list_slug === "local-news") {
-    queryParams.location = "Jalna";
-  } else if (!["latest", "world-news", "districts", "category"].includes(list_slug)) {
+    queryParams.placement = "local_news";
+  } else if (list_slug === "world-news") {
+    queryParams.placement = "world_news";
+  } else if (!["latest", "districts", "category"].includes(list_slug)) {
     const normalizedSlug = decodeURIComponent(list_slug).toLowerCase().replace(/-/g, " ");
     const matchedCat = categories.find(
       (c) => c.name?.toLowerCase() === normalizedSlug
@@ -151,6 +153,14 @@ export default async function NewsList({ params, searchParams }) {
   try {
     const res = await getNews(queryParams);
     articles = res?.data || [];
+    // Fallback if no stories explicitly pinned to local_news or world_news yet
+    if (articles.length === 0 && queryParams.placement) {
+      const fallbackParams = { ...queryParams };
+      delete fallbackParams.placement;
+      if (list_slug === "local-news") fallbackParams.location = "Jalna";
+      const fallbackRes = await getNews(fallbackParams);
+      articles = fallbackRes?.data || [];
+    }
   } catch (error) {
     console.error("Failed to fetch news list:", error);
   }

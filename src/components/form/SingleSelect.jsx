@@ -7,13 +7,17 @@ const selectStyles = {
     ...base,
     minHeight: "40px",
     borderRadius: "0.5rem",
-    backgroundColor: state.isFocused ? "#ffffff" : "#fafaf8",
+    backgroundColor: state.isDisabled ? "#f3f1ec" : state.isFocused ? "#ffffff" : "#fafaf8",
     borderColor: state.isFocused ? "#b91c1c" : "#e5e2da",
     boxShadow: state.isFocused ? "0 0 0 2px rgba(185, 28, 28, 0.15)" : "none",
     fontSize: "0.875rem",
     "&:hover": {
       borderColor: "#b91c1c",
     },
+  }),
+  menu: (base) => ({
+    ...base,
+    zIndex: 40,
   }),
 };
 
@@ -26,7 +30,9 @@ export default function SingleSelect({
   defaultValue,
   label,
   placeholder,
-  options,
+  options = [],
+  isClearable = false,
+  isDisabled = false,
 }) {
   const inputId = id || `${name || "select"}-label`;
   return (
@@ -46,6 +52,8 @@ export default function SingleSelect({
         placeholder={placeholder}
         onChange={onChange}
         options={options}
+        isClearable={isClearable}
+        isDisabled={isDisabled}
         styles={selectStyles}
         classNamePrefix="select"
       />

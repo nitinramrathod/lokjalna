@@ -1,15 +1,23 @@
 "use client";
+
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import {
-  Users,
-  Newspaper,
-  FileText,
-  Mail,
-  Tags,
-  FolderKanban,
-  PlusCircle,
   ArrowRight,
+  Bell,
+  Bookmark,
+  CheckCircle2,
+  Clock,
+  Eye,
+  FileText,
+  Flame,
+  FolderKanban,
+  Mail,
+  Newspaper,
+  PlusCircle,
+  Radio,
+  Tags,
+  Users,
 } from "lucide-react";
 import { fetchStats } from "@/utils/services/dashboard.services";
 import { Skeleton } from "@/components/ui/Skeleton";
@@ -20,6 +28,7 @@ export default function Dashboard() {
   const [loading, setLoading] = useState(true);
   const user = useAuth();
   const isAdmin = user?.role === "admin";
+  const isEditorial = ["admin", "editor"].includes(user?.role);
 
   useEffect(() => {
     const loadStats = async () => {
@@ -35,106 +44,149 @@ export default function Dashboard() {
     loadStats();
   }, []);
 
-  const statCards = [
+  const primaryStats = [
     {
       label: "Total News",
-      value: data?.totalNews,
+      value: data?.totalNews ?? 0,
       icon: Newspaper,
       href: "/dashboard/news",
-      tone: "bg-red-50 text-brand",
+      tone: "bg-red-50 text-brand dark:bg-red-950/40",
     },
     {
       label: "Total Articles",
-      value: data?.totalArticles,
+      value: data?.totalArticles ?? 0,
       icon: FileText,
       href: "/dashboard/articles",
-      tone: "bg-amber-50 text-amber-700",
+      tone: "bg-amber-50 text-amber-700 dark:bg-amber-950/40 dark:text-amber-300",
     },
     {
-      label: "Categories",
-      value: data?.totalCategories,
-      icon: FolderKanban,
-      href: isAdmin ? "/dashboard/categories" : null,
-      tone: "bg-blue-50 text-blue-700",
+      label: "Published Live",
+      value: data?.activeNews ?? 0,
+      icon: CheckCircle2,
+      href: "/dashboard/news",
+      tone: "bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300",
     },
     {
-      label: "Tags",
-      value: data?.totalTags,
-      icon: Tags,
-      href: isAdmin ? "/dashboard/tags" : null,
-      tone: "bg-emerald-50 text-emerald-700",
+      label: "Pending Review",
+      value: data?.pendingNews ?? 0,
+      icon: Clock,
+      href: "/dashboard/news",
+      tone: "bg-orange-50 text-orange-700 dark:bg-orange-950/40 dark:text-orange-300",
+    },
+    {
+      label: "Breaking Ticker",
+      value: data?.breakingNewsCount ?? 0,
+      icon: Radio,
+      href: "/dashboard/news",
+      tone: "bg-rose-50 text-rose-700 dark:bg-rose-950/40 dark:text-rose-300",
+    },
+    {
+      label: "Total Bookmarks",
+      value: data?.totalBookmarks ?? 0,
+      icon: Bookmark,
+      href: null,
+      tone: "bg-indigo-50 text-indigo-700 dark:bg-indigo-950/40 dark:text-indigo-300",
+    },
+    {
+      label: "Push Subscribers",
+      value: data?.totalPushSubscribers ?? 0,
+      icon: Bell,
+      href: isEditorial ? "/dashboard/notifications" : null,
+      tone: "bg-sky-50 text-sky-700 dark:bg-sky-950/40 dark:text-sky-300",
     },
     {
       label: "Submissions",
-      value: data?.totalSubmissions,
+      value: data?.totalSubmissions ?? 0,
       icon: Mail,
-      href: isAdmin ? "/dashboard/submissions" : null,
-      tone: "bg-purple-50 text-purple-700",
-    },
-    {
-      label: "Team Users",
-      value: data?.totalUsers,
-      icon: Users,
-      href: isAdmin ? "/dashboard/users" : null,
-      tone: "bg-slate-100 text-slate-700",
+      href: isEditorial ? "/dashboard/submissions" : null,
+      tone: "bg-purple-50 text-purple-700 dark:bg-purple-950/40 dark:text-purple-300",
     },
   ];
 
+  const secondaryStats = [
+    {
+      label: "Categories",
+      value: data?.totalCategories ?? 0,
+      icon: FolderKanban,
+      href: isEditorial ? "/dashboard/categories" : null,
+    },
+    {
+      label: "Tags",
+      value: data?.totalTags ?? 0,
+      icon: Tags,
+      href: isEditorial ? "/dashboard/tags" : null,
+    },
+    {
+      label: "Users & Team",
+      value: data?.totalUsers ?? 0,
+      icon: Users,
+      href: isAdmin ? "/dashboard/users" : null,
+    },
+  ];
+
+  const mostRead = data?.mostReadNews || [];
+  const mostSaved = data?.mostSavedNews || [];
+
   return (
     <div className="space-y-8">
-      <div className="flex flex-wrap items-center justify-between gap-4">
+      {/* Header */}
+      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-rule pb-5">
         <div>
           <h1 className="font-serif text-2xl font-bold text-ink sm:text-3xl">
-            Newsroom Overview
+            Newsroom Analytics &amp; Overview
           </h1>
           <p className="mt-1 text-sm text-ink-muted">
-            Welcome back{user?.name ? `, ${user.name}` : ""}. Manage publications,
-            categories, and reader submissions.
+            Welcome back{user?.name ? `, ${user.name}` : ""}. Monitor live readership,
+            bookmarks, and editorial workflows.
           </p>
         </div>
 
-        <Link
-          href="/dashboard/news/add"
-          className="inline-flex h-10 items-center gap-2 rounded-lg bg-brand px-4 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-brand-hover"
-        >
-          <PlusCircle className="h-4 w-4" aria-hidden="true" />
-          Publish News
-        </Link>
+        <div className="flex flex-wrap items-center gap-2.5">
+          <Link
+            href="/dashboard/news/add"
+            className="inline-flex h-10 items-center gap-2 rounded-lg bg-brand px-4 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-brand-hover"
+          >
+            <PlusCircle className="h-4 w-4" aria-hidden="true" />
+            Create News
+          </Link>
+          <Link
+            href="/dashboard/articles/add"
+            className="inline-flex h-10 items-center gap-2 rounded-lg border border-rule bg-paper-card px-4 text-sm font-semibold text-ink hover:border-brand"
+          >
+            <FileText className="h-4 w-4 text-brand" aria-hidden="true" />
+            Create Article
+          </Link>
+        </div>
       </div>
 
-      {/* Stat Grid */}
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        {statCards.map((stat) => {
+      {/* Primary KPI Grid */}
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        {primaryStats.map((stat) => {
           const Icon = stat.icon;
           const cardContent = (
-            <div className="flex items-center justify-between rounded-xl border border-rule bg-paper-card p-5 shadow-editorial transition-all hover:border-ink/25 hover:shadow-editorial-md">
-              <div className="flex items-center gap-4">
-                <div
-                  className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-xl ${stat.tone}`}
-                >
-                  <Icon className="h-6 w-6" aria-hidden="true" />
-                </div>
-                <div>
-                  <p className="text-xs font-semibold uppercase tracking-wider text-ink-muted">
-                    {stat.label}
+            <div className="flex h-full items-center justify-between rounded-2xl border border-rule bg-paper-card p-5 shadow-editorial transition-all hover:border-brand/40 hover:shadow-editorial-md">
+              <div>
+                <p className="text-xs font-semibold uppercase tracking-wider text-ink-muted">
+                  {stat.label}
+                </p>
+                {loading ? (
+                  <Skeleton className="mt-2 h-8 w-16" />
+                ) : (
+                  <p className="mt-1.5 font-serif text-3xl font-bold tabular-nums text-ink">
+                    {stat.value}
                   </p>
-                  {loading ? (
-                    <Skeleton className="mt-1.5 h-7 w-14" />
-                  ) : (
-                    <p className="mt-0.5 font-serif text-2xl font-bold text-ink tabular-nums">
-                      {stat.value ?? "--"}
-                    </p>
-                  )}
-                </div>
+                )}
               </div>
-              {stat.href && (
-                <ArrowRight className="h-4 w-4 text-ink-faint" aria-hidden="true" />
-              )}
+              <div
+                className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-xl ${stat.tone}`}
+              >
+                <Icon className="h-5 w-5" aria-hidden="true" />
+              </div>
             </div>
           );
 
           return stat.href ? (
-            <Link key={stat.label} href={stat.href} className="block">
+            <Link key={stat.label} href={stat.href}>
               {cardContent}
             </Link>
           ) : (
@@ -143,47 +195,157 @@ export default function Dashboard() {
         })}
       </div>
 
-      {/* Quick Editorial Actions */}
-      <div className="rounded-xl border border-rule bg-paper-card p-6 shadow-editorial">
-        <h2 className="font-serif text-lg font-bold text-ink">Quick Actions</h2>
-        <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          <Link
-            href="/dashboard/news/add"
-            className="rounded-lg border border-rule bg-paper p-4 transition-colors hover:border-brand hover:bg-paper-card"
-          >
-            <p className="text-sm font-semibold text-ink">Create News Story</p>
-            <p className="mt-1 text-xs text-ink-muted">
-              Draft and publish breaking or local news
-            </p>
-          </Link>
-          <Link
-            href="/dashboard/articles/add"
-            className="rounded-lg border border-rule bg-paper p-4 transition-colors hover:border-brand hover:bg-paper-card"
-          >
-            <p className="text-sm font-semibold text-ink">Create Editorial Article</p>
-            <p className="mt-1 text-xs text-ink-muted">
-              Publish long-form opinion or analysis
-            </p>
-          </Link>
-          <Link
-            href="/dashboard/news"
-            className="rounded-lg border border-rule bg-paper p-4 transition-colors hover:border-brand hover:bg-paper-card"
-          >
-            <p className="text-sm font-semibold text-ink">Manage All News</p>
-            <p className="mt-1 text-xs text-ink-muted">
-              Edit, toggle status, or review stories
-            </p>
-          </Link>
-          <Link
-            href="/"
-            target="_blank"
-            className="rounded-lg border border-rule bg-paper p-4 transition-colors hover:border-brand hover:bg-paper-card"
-          >
-            <p className="text-sm font-semibold text-ink">Preview Live Website</p>
-            <p className="mt-1 text-xs text-ink-muted">
-              View public homepage in a new tab
-            </p>
-          </Link>
+      {/* Secondary Taxonomy & Team Strip */}
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+        {secondaryStats.map((stat) => {
+          const Icon = stat.icon;
+          const inner = (
+            <div className="flex items-center justify-between rounded-xl border border-rule bg-paper-subtle/60 px-5 py-3.5 transition-colors hover:border-brand/40">
+              <div className="flex items-center gap-3">
+                <Icon className="h-4 w-4 text-brand" />
+                <span className="text-sm font-semibold text-ink">{stat.label}</span>
+              </div>
+              {loading ? (
+                <Skeleton className="h-5 w-10" />
+              ) : (
+                <span className="font-mono text-lg font-bold text-ink">{stat.value}</span>
+              )}
+            </div>
+          );
+          return stat.href ? (
+            <Link key={stat.label} href={stat.href}>
+              {inner}
+            </Link>
+          ) : (
+            <div key={stat.label}>{inner}</div>
+          );
+        })}
+      </div>
+
+      {/* Most Read & Most Saved Leaderboards */}
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+        {/* Most Read News */}
+        <div className="rounded-2xl border border-rule bg-paper-card shadow-editorial overflow-hidden">
+          <div className="flex items-center justify-between border-b border-rule px-6 py-4">
+            <div className="flex items-center gap-2">
+              <Flame className="h-5 w-5 text-brand" />
+              <h2 className="font-serif text-lg font-bold text-ink">Most Read News</h2>
+            </div>
+            <Link
+              href="/dashboard/news"
+              className="inline-flex items-center gap-1 text-xs font-semibold text-brand hover:underline"
+            >
+              Manage all <ArrowRight className="h-3.5 w-3.5" />
+            </Link>
+          </div>
+
+          <div className="divide-y divide-rule/70 p-2">
+            {loading ? (
+              <div className="space-y-3 p-4">
+                {[1, 2, 3].map((i) => (
+                  <Skeleton key={i} className="h-12 w-full" />
+                ))}
+              </div>
+            ) : mostRead.length === 0 ? (
+              <p className="p-8 text-center text-sm text-ink-muted">
+                No article view data recorded yet.
+              </p>
+            ) : (
+              mostRead.map((item, idx) => (
+                <div
+                  key={item._id}
+                  className="flex items-center justify-between gap-4 rounded-xl px-4 py-3 hover:bg-paper-subtle/60 transition-colors"
+                >
+                  <div className="flex items-start gap-3 min-w-0">
+                    <span className="font-serif text-xl font-bold text-brand/50 w-6 shrink-0">
+                      {String(idx + 1).padStart(2, "0")}
+                    </span>
+                    <div className="min-w-0">
+                      <Link
+                        href={`/dashboard/${
+                          item.type === "article" ? "articles" : "news"
+                        }/${item._id}`}
+                        className="font-semibold text-sm text-ink hover:text-brand line-clamp-1"
+                      >
+                        {item.name}
+                      </Link>
+                      <span className="text-[11px] text-ink-muted">
+                        {item.category?.name || "News"} &middot;{" "}
+                        {item.type === "article" ? "Article" : "News"}
+                      </span>
+                    </div>
+                  </div>
+                  <div className="inline-flex items-center gap-1.5 rounded-full bg-paper-subtle px-2.5 py-1 text-xs font-semibold text-ink shrink-0">
+                    <Eye className="h-3.5 w-3.5 text-brand" />
+                    {item.views ?? 0}
+                  </div>
+                </div>
+              ))
+            )}
+          </div>
+        </div>
+
+        {/* Most Saved News */}
+        <div className="rounded-2xl border border-rule bg-paper-card shadow-editorial overflow-hidden">
+          <div className="flex items-center justify-between border-b border-rule px-6 py-4">
+            <div className="flex items-center gap-2">
+              <Bookmark className="h-5 w-5 text-brand" />
+              <h2 className="font-serif text-lg font-bold text-ink">
+                Most Saved (Bookmarked) News
+              </h2>
+            </div>
+            <Link
+              href="/dashboard/news"
+              className="inline-flex items-center gap-1 text-xs font-semibold text-brand hover:underline"
+            >
+              View stories <ArrowRight className="h-3.5 w-3.5" />
+            </Link>
+          </div>
+
+          <div className="divide-y divide-rule/70 p-2">
+            {loading ? (
+              <div className="space-y-3 p-4">
+                {[1, 2, 3].map((i) => (
+                  <Skeleton key={i} className="h-12 w-full" />
+                ))}
+              </div>
+            ) : mostSaved.length === 0 ? (
+              <p className="p-8 text-center text-sm text-ink-muted">
+                No reader bookmarks recorded yet.
+              </p>
+            ) : (
+              mostSaved.map((item, idx) => (
+                <div
+                  key={item._id}
+                  className="flex items-center justify-between gap-4 rounded-xl px-4 py-3 hover:bg-paper-subtle/60 transition-colors"
+                >
+                  <div className="flex items-start gap-3 min-w-0">
+                    <span className="font-serif text-xl font-bold text-brand/50 w-6 shrink-0">
+                      {String(idx + 1).padStart(2, "0")}
+                    </span>
+                    <div className="min-w-0">
+                      <Link
+                        href={`/dashboard/${
+                          item.type === "article" ? "articles" : "news"
+                        }/${item._id}`}
+                        className="font-semibold text-sm text-ink hover:text-brand line-clamp-1"
+                      >
+                        {item.name}
+                      </Link>
+                      <span className="text-[11px] text-ink-muted">
+                        {item.category?.name || "News"} &middot;{" "}
+                        {item.views ?? 0} views
+                      </span>
+                    </div>
+                  </div>
+                  <div className="inline-flex items-center gap-1.5 rounded-full bg-brand/10 px-2.5 py-1 text-xs font-semibold text-brand shrink-0">
+                    <Bookmark className="h-3.5 w-3.5 fill-current" />
+                    {item.saveCount ?? 0}
+                  </div>
+                </div>
+              ))
+            )}
+          </div>
         </div>
       </div>
     </div>

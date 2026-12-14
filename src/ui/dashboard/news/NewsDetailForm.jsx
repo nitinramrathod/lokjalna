@@ -1,8 +1,8 @@
 "use client";
 import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { ArrowLeft, Save, AlertCircle } from "lucide-react";
+import { usePathname, useRouter } from "next/navigation";
+import { ArrowLeft, Save, AlertCircle, Check, Radio, Star } from "lucide-react";
 import ImageInput from "@/components/form/ImageInput";
 import Input from "@/components/form/Input";
 import MultiSelect from "@/components/form/MultiSelect";
@@ -19,25 +19,43 @@ import {
   getDistricts,
   getSubDistricts,
 } from "@/utils/services/location.services";
+import { PLACEMENT_SECTIONS } from "@/utils/constants/placements.constant";
 import { postNews, updateNews } from "@/utils/services/news.services";
 
+const COUNTRY_OPTIONS = [
+  { label: "India", value: "India" },
+  { label: "Other", value: "Other" },
+];
+
 export default function NewsDetailForm({ defaultData = null }) {
+  const pathname = usePathname();
+  const router = useRouter();
+  const isArticleRoute = pathname?.includes("/dashboard/articles");
+  const resolvedType =
+    (typeof defaultData?.type === "string"
+      ? defaultData.type
+      : defaultData?.type?.value) || (isArticleRoute ? "article" : "news");
+
   const formattedData = defaultData
     ? {
         ...defaultData,
         tags: transformToOptions(defaultData?.tags),
         category: transformToOptions(defaultData?.category),
-        type: transformToOptions(defaultData?.type),
+        country: defaultData?.country
+          ? { label: defaultData.country, value: defaultData.country }
+          : { label: "India", value: "India" },
         state: transformToOptions(defaultData?.state),
         district: transformToOptions(defaultData?.district),
         subDistrict: transformToOptions(defaultData?.subDistrict),
         isBreaking: Boolean(defaultData?.isBreaking),
         isFeatured: Boolean(defaultData?.isFeatured),
+        placements: Array.isArray(defaultData?.placements) ? defaultData.placements : [],
       }
     : {
-        type: { label: "News", value: "news" },
+        country: { label: "India", value: "India" },
         isBreaking: false,
         isFeatured: false,
+        placements: [],
       };
 
   const [data, setData] = useState(formattedData);
@@ -45,13 +63,8 @@ export default function NewsDetailForm({ defaultData = null }) {
   const [errors, setErrors] = useState({});
   const [formError, setFormError] = useState("");
   const [loading, setLoading] = useState(false);
-  const router = useRouter();
 
   const [dropdownOptions, setDropdownOptions] = useState({
-    type: [
-      { label: "News", value: "news" },
-      { label: "Article", value: "article" },
-    ],
     categories: [],
     tags: [],
     states: [],
@@ -60,6 +73,7 @@ export default function NewsDetailForm({ defaultData = null }) {
   });
 
   const saveNews = defaultData?._id ? updateNews : postNews;
+  const backHref = isArticleRoute ? "/dashboard/articles" : "/dashboard/news";
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -78,19 +92,28 @@ export default function NewsDetailForm({ defaultData = null }) {
           "category",
           "type",
           "publisher",
+          "country",
           "state",
           "district",
           "subDistrict",
           "isBreaking",
           "isFeatured",
+          "placements",
         ].includes(key)
       ) {
         formData.append(key, value);
       }
     }
 
+    formData.set("type", resolvedType);
+    formData.set("country", data?.country?.value || "India");
     formData.set("isBreaking", String(Boolean(data?.isBreaking)));
     formData.set("isFeatured", String(Boolean(data?.isFeatured)));
+    if (Array.isArray(data?.placements)) {
+      data.placements.forEach((p, idx) => {
+        formData.append(`placements[${idx}]`, p);
+      });
+    }
 
     if (data?.state?.value) formData.set("state", data.state.value);
     if (data?.district?.value) formData.set("district", data.district.value);
@@ -113,13 +136,9 @@ export default function NewsDetailForm({ defaultData = null }) {
       formData.set("category", data.category.value);
     }
 
-    if (data?.type?.value) {
-      formData.set("type", data.type.value);
-    }
-
     try {
       await saveNews(formData, defaultData?._id);
-      router.push("/dashboard/news");
+      router.push(backHref);
     } catch (err) {
       const apiErrors = err?.response?.data?.errors || {};
       setErrors(apiErrors);
@@ -164,14 +183,13 @@ export default function NewsDetailForm({ defaultData = null }) {
           initialDistrictId ? getSubDistricts(initialDistrictId) : Promise.resolve([]),
         ]);
 
-        setDropdownOptions((prev) => ({
-          ...prev,
+        setDropdownOptions({
           categories: transformToOptions(categoryRes?.data?.data) || [],
           tags: transformToOptions(tagRes?.data?.data) || [],
           states: transformToOptions(stateList) || [],
           districts: transformToOptions(districtList) || [],
           subDistricts: transformToOptions(subDistrictList) || [],
-        }));
+        });
       } catch (error) {
         console.error("Error fetching dropdown data:", error);
       }
@@ -217,32 +235,42 @@ export default function NewsDetailForm({ defaultData = null }) {
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div className="flex items-center gap-3">
           <Link
-            href="/dashboard/news"
+            href={backHref}
             className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-rule bg-paper-card text-ink-secondary hover:border-brand hover:text-brand"
-            aria-label="Back to news list"
+            aria-label="Back to list"
           >
             <ArrowLeft className="h-4 w-4" />
           </Link>
           <div>
             <h1 className="font-serif text-2xl font-bold text-ink">
-              {defaultData?._id ? "Update Story" : "Create News Story"}
+              {defaultData?._id
+                ? isArticleRoute
+                  ? "Update Article"
+                  : "Update Story"
+                : isArticleRoute
+                ? "Create Article"
+                : "Create News Story"}
             </h1>
             <p className="text-xs text-ink-muted">
-              Fill in the headline, summary, editorial body, and publishing metadata.
+              Fill in the headline, editorial body, cover image, and regional metadata.
             </p>
           </div>
         </div>
 
         <div className="flex items-center gap-2.5">
           <Link
-            href="/dashboard/news"
+            href={backHref}
             className="inline-flex h-10 items-center rounded-lg border border-rule bg-paper-card px-4 text-sm font-medium text-ink-secondary hover:bg-paper-subtle"
           >
             Cancel
           </Link>
           <Button type="submit" loading={loading}>
             <Save className="h-4 w-4" aria-hidden="true" />
-            {defaultData?._id ? "Update Story" : "Publish Story"}
+            {defaultData?._id
+              ? "Save Changes"
+              : isArticleRoute
+              ? "Publish Article"
+              : "Publish Story"}
           </Button>
         </div>
       </div>
@@ -258,7 +286,7 @@ export default function NewsDetailForm({ defaultData = null }) {
       )}
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-        {/* Main Editorial Content */}
+        {/* Left Main Editorial Content + Media/Taxonomy */}
         <div className="space-y-5 rounded-xl border border-rule bg-paper-card p-5 shadow-editorial sm:p-6 lg:col-span-8">
           <Input
             onChange={handleInputChange}
@@ -267,7 +295,7 @@ export default function NewsDetailForm({ defaultData = null }) {
             id="name"
             name="name"
             label="Headline"
-            placeholder="Enter compelling news headline"
+            placeholder="Enter compelling headline"
             error={errors?.name}
           />
 
@@ -288,98 +316,75 @@ export default function NewsDetailForm({ defaultData = null }) {
             value={data?.long_description || ""}
             name="long_description"
             id="long_description"
-            label="Article Body"
-            placeholder="Write the full news report here..."
+            label={isArticleRoute ? "Article Body" : "News Body"}
+            placeholder="Write the full report here..."
             error={errors?.long_description}
           />
+
+          <div className="border-t border-rule pt-5 space-y-5">
+            <h2 className="font-serif text-base font-bold text-ink">
+              Cover Image, Category &amp; Attribution
+            </h2>
+
+            <ImageInput
+              id="image"
+              name="image"
+              label="Featured Cover Image"
+              innerRef={fileInputRef}
+              placeholder="Upload cover image"
+              error={errors?.image}
+              src={data?.image}
+            />
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <SingleSelect
+                label="Category"
+                id="Category"
+                name="category"
+                defaultValue={data?.category}
+                value={data?.category}
+                onChange={(e) => handleDropdownChange(e, "category")}
+                options={dropdownOptions.categories}
+                error={errors?.category}
+              />
+
+              <Input
+                onChange={handleInputChange}
+                value={data?.author_name || ""}
+                id="author_name"
+                name="author_name"
+                label="Author Name"
+                placeholder="Reporter / Writer name"
+                error={errors?.author_name}
+              />
+            </div>
+
+            <MultiSelect
+              label="Tags"
+              id="Tags"
+              name="tags"
+              defaultValue={data?.tags}
+              onChange={(e) => handleDropdownChange(e, "tags")}
+              options={dropdownOptions.tags}
+              error={errors?.tags}
+            />
+          </div>
         </div>
 
-        {/* Metadata Sidebar */}
-        <div className="space-y-5 rounded-xl border border-rule bg-paper-card p-5 shadow-editorial sm:p-6 lg:col-span-4">
+        {/* Right Metadata & Geographic Sidebar */}
+        <div className="space-y-5 rounded-xl border border-rule bg-paper-card p-5 shadow-editorial sm:p-6 lg:col-span-4 h-fit">
           <h2 className="border-b border-rule pb-2.5 font-serif text-base font-bold text-ink">
-            Publishing Details
+            Publishing &amp; Location
           </h2>
-
-          <ImageInput
-            id="image"
-            name="image"
-            label="Featured Cover Image"
-            innerRef={fileInputRef}
-            placeholder="Upload cover image"
-            error={errors?.image}
-            src={data?.image}
-          />
-
-          <SingleSelect
-            label="Category"
-            id="Category"
-            name="category"
-            defaultValue={data?.category}
-            value={data?.category}
-            onChange={(e) => handleDropdownChange(e, "category")}
-            options={dropdownOptions.categories}
-            error={errors?.category}
-          />
-
-          <SingleSelect
-            label="Content Type"
-            id="Type"
-            name="type"
-            defaultValue={data?.type}
-            value={data?.type}
-            onChange={(e) => handleDropdownChange(e, "type")}
-            options={dropdownOptions.type}
-            error={errors?.type}
-          />
-
-          <MultiSelect
-            label="Tags"
-            id="Tags"
-            name="tags"
-            defaultValue={data?.tags}
-            onChange={(e) => handleDropdownChange(e, "tags")}
-            options={dropdownOptions.tags}
-            error={errors?.tags}
-          />
 
           <Input
             onChange={handleInputChange}
-            value={data?.author_name || ""}
-            id="author_name"
-            name="author_name"
-            label="Author Name"
-            placeholder="Reporter / Writer name"
-            error={errors?.author_name}
-          />
-
-          <SingleSelect
-            label="State"
-            id="State"
-            name="state"
-            value={data?.state || null}
-            onChange={handleStateChange}
-            options={dropdownOptions.states}
-            error={errors?.state}
-          />
-
-          <SingleSelect
-            label="District"
-            id="District"
-            name="district"
-            value={data?.district || null}
-            onChange={handleDistrictChange}
-            options={dropdownOptions.districts}
-            error={errors?.district}
-          />
-
-          <SingleSelect
-            label="Sub-district / Taluka"
-            id="SubDistrict"
-            name="subDistrict"
-            value={data?.subDistrict || null}
-            onChange={(e) => handleDropdownChange(e, "subDistrict")}
-            options={dropdownOptions.subDistricts}
-            error={errors?.subDistrict}
+            value={data?.publish_date ? String(data.publish_date).slice(0, 10) : ""}
+            id="publish_date"
+            name="publish_date"
+            label="Publish Date"
+            type="date"
+            error={errors?.publish_date}
           />
 
           <Input
@@ -388,45 +393,192 @@ export default function NewsDetailForm({ defaultData = null }) {
             type="text"
             id="location"
             name="location"
-            label="Location Display Label (optional)"
-            placeholder="Auto-filled from region if left blank"
+            label="Location *"
+            placeholder="e.g. Jalna, Maharashtra"
             error={errors?.location}
           />
 
-          <div className="flex flex-col gap-2.5 pt-1">
-            <label className="inline-flex items-center gap-2 text-sm font-medium text-ink cursor-pointer">
-              <input
-                type="checkbox"
-                checked={Boolean(data?.isBreaking)}
-                onChange={(e) =>
-                  setData((prev) => ({ ...prev, isBreaking: e.target.checked }))
-                }
-                className="h-4 w-4 rounded border-rule text-brand focus:ring-brand"
+          <div className="border-t border-rule pt-4 space-y-3">
+            <p className="text-xs font-semibold uppercase tracking-wider text-ink-muted">
+              Detail Address (Optional)
+            </p>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <SingleSelect
+                label="Country"
+                id="Country"
+                name="country"
+                value={data?.country || { label: "India", value: "India" }}
+                onChange={(e) => handleDropdownChange(e, "country")}
+                options={COUNTRY_OPTIONS}
               />
-              Mark as Breaking News
-            </label>
-            <label className="inline-flex items-center gap-2 text-sm font-medium text-ink cursor-pointer">
-              <input
-                type="checkbox"
-                checked={Boolean(data?.isFeatured)}
-                onChange={(e) =>
-                  setData((prev) => ({ ...prev, isFeatured: e.target.checked }))
-                }
-                className="h-4 w-4 rounded border-rule text-brand focus:ring-brand"
+
+              <SingleSelect
+                label="State"
+                id="State"
+                name="state"
+                isClearable
+                placeholder="Select state..."
+                value={data?.state || null}
+                onChange={handleStateChange}
+                options={dropdownOptions.states}
+                error={errors?.state}
               />
-              Feature on Homepage Hero
-            </label>
+
+              <SingleSelect
+                label="District"
+                id="District"
+                name="district"
+                isClearable
+                isDisabled={!data?.state}
+                placeholder={data?.state ? "Select district..." : "State first"}
+                value={data?.district || null}
+                onChange={handleDistrictChange}
+                options={dropdownOptions.districts}
+                error={errors?.district}
+              />
+
+              <SingleSelect
+                label="Sub-district"
+                id="SubDistrict"
+                name="subDistrict"
+                isClearable
+                isDisabled={!data?.district}
+                placeholder={data?.district ? "Select..." : "District first"}
+                value={data?.subDistrict || null}
+                onChange={(e) => handleDropdownChange(e, "subDistrict")}
+                options={dropdownOptions.subDistricts}
+                error={errors?.subDistrict}
+              />
+            </div>
           </div>
 
-          <Input
-            onChange={handleInputChange}
-            value={data?.publish_date || ""}
-            id="publish_date"
-            name="publish_date"
-            label="Publish Date"
-            type="date"
-            error={errors?.publish_date}
-          />
+          <div className="border-t border-rule pt-4 space-y-3.5">
+            <p className="text-xs font-semibold uppercase tracking-wider text-ink-muted">
+              Visibility &amp; Page Placement
+            </p>
+
+            {/* Primary Highlight Custom Checkboxes */}
+            <div className="space-y-2">
+              <label
+                className={`flex items-center justify-between gap-3 rounded-xl border px-3.5 py-2.5 cursor-pointer transition-all ${
+                  data?.isBreaking
+                    ? "border-brand bg-brand/5 shadow-sm"
+                    : "border-rule bg-paper hover:border-brand/40"
+                }`}
+              >
+                <input
+                  type="checkbox"
+                  checked={Boolean(data?.isBreaking)}
+                  onChange={(e) =>
+                    setData((prev) => ({ ...prev, isBreaking: e.target.checked }))
+                  }
+                  className="sr-only"
+                />
+                <span className="flex items-center gap-2.5 text-xs font-semibold text-ink">
+                  <Radio
+                    className={`h-4 w-4 ${
+                      data?.isBreaking ? "text-brand" : "text-ink-muted"
+                    }`}
+                  />
+                  Scrolling Breaking News Ticker
+                </span>
+                <span
+                  aria-hidden="true"
+                  className={`flex h-5 w-5 items-center justify-center rounded-md border transition-colors ${
+                    data?.isBreaking
+                      ? "border-brand bg-brand text-white"
+                      : "border-rule bg-paper-card"
+                  }`}
+                >
+                  {data?.isBreaking && <Check className="h-3.5 w-3.5 stroke-[2.5]" />}
+                </span>
+              </label>
+
+              <label
+                className={`flex items-center justify-between gap-3 rounded-xl border px-3.5 py-2.5 cursor-pointer transition-all ${
+                  data?.isFeatured
+                    ? "border-amber-500/70 bg-amber-50/70 dark:bg-amber-950/25 shadow-sm"
+                    : "border-rule bg-paper hover:border-amber-500/40"
+                }`}
+              >
+                <input
+                  type="checkbox"
+                  checked={Boolean(data?.isFeatured)}
+                  onChange={(e) =>
+                    setData((prev) => ({ ...prev, isFeatured: e.target.checked }))
+                  }
+                  className="sr-only"
+                />
+                <span className="flex items-center gap-2.5 text-xs font-semibold text-ink">
+                  <Star
+                    className={`h-4 w-4 ${
+                      data?.isFeatured
+                        ? "text-amber-500 fill-amber-500"
+                        : "text-ink-muted"
+                    }`}
+                  />
+                  Feature on Homepage Hero
+                </span>
+                <span
+                  aria-hidden="true"
+                  className={`flex h-5 w-5 items-center justify-center rounded-md border transition-colors ${
+                    data?.isFeatured
+                      ? "border-amber-500 bg-amber-500 text-white"
+                      : "border-rule bg-paper-card"
+                  }`}
+                >
+                  {data?.isFeatured && <Check className="h-3.5 w-3.5 stroke-[2.5]" />}
+                </span>
+              </label>
+            </div>
+
+            {/* Section Placement Custom Checkboxes */}
+            <div className="pt-2 space-y-2 border-t border-rule/60">
+              <p className="text-[11px] font-semibold uppercase tracking-wider text-ink-muted">
+                Pin to Specific Sections
+              </p>
+              <div className="grid grid-cols-1 gap-1.5">
+                {PLACEMENT_SECTIONS.map((sec) => {
+                  const checked = (data?.placements || []).includes(sec.id);
+                  return (
+                    <label
+                      key={sec.id}
+                      className={`flex items-center justify-between gap-2 rounded-lg border px-3 py-2 cursor-pointer transition-all ${
+                        checked
+                          ? "border-brand/60 bg-brand/5 text-ink"
+                          : "border-rule/80 bg-paper text-ink-secondary hover:border-rule hover:bg-paper-subtle/50"
+                      }`}
+                    >
+                      <input
+                        type="checkbox"
+                        checked={checked}
+                        onChange={() => {
+                          const current = data?.placements || [];
+                          const next = checked
+                            ? current.filter((item) => item !== sec.id)
+                            : [...current, sec.id];
+                          setData((prev) => ({ ...prev, placements: next }));
+                        }}
+                        className="sr-only"
+                      />
+                      <span className="text-xs font-medium">{sec.label}</span>
+                      <span
+                        aria-hidden="true"
+                        className={`flex h-4 w-4 shrink-0 items-center justify-center rounded border transition-colors ${
+                          checked
+                            ? "border-brand bg-brand text-white"
+                            : "border-rule bg-paper-card"
+                        }`}
+                      >
+                        {checked && <Check className="h-3 w-3 stroke-[2.5]" />}
+                      </span>
+                    </label>
+                  );
+                })}
+              </div>
+            </div>
+          </div>
         </div>
       </div>
     </form>

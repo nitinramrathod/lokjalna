@@ -1,8 +1,9 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { AnimatePresence, motion } from "framer-motion";
 import {
   Bell,
   BellOff,
@@ -12,12 +13,16 @@ import {
   Loader2,
   LogOut,
   MapPin,
+  Pencil,
   Settings,
+  ShieldCheck,
   Sliders,
   Trash2,
   User,
 } from "lucide-react";
 import Container from "@/components/ui/Container";
+import AvatarUploadModal from "@/components/profile/AvatarUploadModal";
+import SignOutModal from "@/components/auth/SignOutModal";
 import {
   getBookmarks,
   getReaderProfile,
@@ -35,10 +40,10 @@ import { usePushNotifications } from "@/utils/hooks/usePushNotifications";
 import { getArticleUrl } from "@/components/news/NewsCard";
 
 const TABS = [
-  { id: "overview", label: "Profile Overview", icon: User },
-  { id: "saved", label: "Saved Articles", icon: Bookmark },
-  { id: "preferences", label: "News Preferences", icon: Sliders },
-  { id: "settings", label: "Account Settings", icon: Settings },
+  { id: "overview", label: "Profile", icon: User },
+  { id: "saved", label: "Saved", icon: Bookmark },
+  { id: "preferences", label: "Preferences", icon: Sliders },
+  { id: "settings", label: "Settings", icon: Settings },
 ];
 
 export default function ReaderProfilePage() {
@@ -46,22 +51,22 @@ export default function ReaderProfilePage() {
   const [activeTab, setActiveTab] = useState("overview");
   const [loading, setLoading] = useState(true);
   const [user, setUser] = useState(null);
+  const [avatarModalOpen, setAvatarModalOpen] = useState(false);
+  const [signOutOpen, setSignOutOpen] = useState(false);
+  const [signingOut, setSigningOut] = useState(false);
+  const [avatarFailed, setAvatarFailed] = useState(false);
   const [feedback, setFeedback] = useState({ type: "", message: "" });
 
-  // Profile form
   const [profileForm, setProfileForm] = useState({
     name: "",
     bio: "",
     mobile: "",
-    image: "",
   });
   const [savingProfile, setSavingProfile] = useState(false);
 
-  // Bookmarks
   const [bookmarks, setBookmarks] = useState([]);
   const [loadingBookmarks, setLoadingBookmarks] = useState(false);
 
-  // Preferences master data & selections
   const [states, setStates] = useState([]);
   const [districts, setDistricts] = useState([]);
   const [subDistricts, setSubDistricts] = useState([]);
@@ -76,7 +81,6 @@ export default function ReaderProfilePage() {
   });
   const [savingPrefs, setSavingPrefs] = useState(false);
 
-  // Password form
   const [pwForm, setPwForm] = useState({
     currentPassword: "",
     newPassword: "",
@@ -112,7 +116,6 @@ export default function ReaderProfilePage() {
           name: profileData.name || "",
           bio: profileData.bio || "",
           mobile: profileData.mobile || "",
-          image: profileData.image || "",
         });
 
         const p = profileData.preferences || {};
@@ -161,6 +164,36 @@ export default function ReaderProfilePage() {
         .finally(() => setLoadingBookmarks(false));
     }
   }, [activeTab, user]);
+
+  const completeness = useMemo(() => {
+    if (!user) return 0;
+    const checks = [
+      Boolean(user.name),
+      Boolean(user.image),
+      Boolean(user.mobile),
+      Boolean(user.bio),
+      Boolean(user.emailVerified),
+      prefs.states.length > 0 || prefs.categories.length > 0,
+    ];
+    return Math.round((checks.filter(Boolean).length / checks.length) * 100);
+  }, [user, prefs]);
+
+  const avatarSrc = useMemo(() => {
+    if (!avatarFailed && user?.image) return user.image;
+    return `https://ui-avatars.com/api/?name=${encodeURIComponent(
+      user?.name || "Reader"
+    )}&background=B91C1C&color=fff&size=256`;
+  }, [avatarFailed, user?.image, user?.name]);
+
+  const handleAvatarUpload = async (file) => {
+    const formData = new FormData();
+    formData.append("image", file);
+    const res = await updateReaderProfile(formData);
+    setAvatarFailed(false);
+    setUser(res.data);
+    saveUser(res.data);
+    showFeedback("success", "Profile photo updated.");
+  };
 
   const handleProfileSave = async (e) => {
     e.preventDefault();
@@ -258,7 +291,12 @@ export default function ReaderProfilePage() {
     }
   };
 
-  const handleLogout = async () => {
+  const handleLogout = () => {
+    setSignOutOpen(true);
+  };
+
+  const confirmLogout = async () => {
+    setSigningOut(true);
     await logoutUser();
     router.push("/");
   };
@@ -282,9 +320,9 @@ export default function ReaderProfilePage() {
 
   if (loading) {
     return (
-      <Container className="py-16">
-        <div className="flex items-center justify-center gap-2 text-[var(--color-ink-muted)]">
-          <Loader2 className="w-5 h-5 animate-spin" />
+      <Container className="py-20">
+        <div className="flex items-center justify-center gap-2 text-ink-muted">
+          <Loader2 className="w-5 h-5 animate-spin text-brand" />
           Loading your reader dashboard...
         </div>
       </Container>
@@ -292,54 +330,109 @@ export default function ReaderProfilePage() {
   }
 
   return (
-    <Container className="py-10">
-      <div className="mb-8 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-b border-[var(--color-rule)] pb-6">
-        <div className="flex items-center gap-4">
-          <img
-            src={
-              user?.image ||
-              `https://ui-avatars.com/api/?name=${encodeURIComponent(
-                user?.name || "Reader"
-              )}&background=B91C1C&color=fff`
-            }
-            alt={user?.name || "Reader"}
-            className="w-16 h-16 rounded-full object-cover border-2 border-brand/20"
-          />
-          <div>
-            <h1 className="font-serif text-2xl sm:text-3xl font-bold">{user?.name}</h1>
-            <p className="text-sm text-[var(--color-ink-muted)]">{user?.email}</p>
-            <span className="inline-block mt-1 px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-wider rounded-full bg-brand/10 text-brand">
-              {user?.role || "reader"}
-            </span>
+    <div className="relative min-h-[80vh] overflow-hidden bg-gradient-to-br from-zinc-100 via-paper to-zinc-200/70 dark:from-[#0E1015] dark:via-[#12151C] dark:to-[#181B24] py-10">
+      {/* Ambient Glassmorphic Gradient Orbs */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute -top-24 -left-24 h-80 w-80 rounded-full bg-brand/10 blur-3xl"
+      />
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute top-40 -right-24 h-96 w-96 rounded-full bg-amber-500/10 blur-3xl"
+      />
+
+      <Container className="relative z-10">
+        {/* Glassmorphic Hero Profile Card */}
+        <motion.div
+          initial={{ opacity: 0, y: 16 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.35 }}
+          className="mb-8 rounded-3xl border border-white/60 dark:border-zinc-700/60 bg-white/75 dark:bg-zinc-900/65 backdrop-blur-xl p-6 sm:p-8 shadow-[0_20px_50px_rgba(15,23,42,0.08)] dark:shadow-[0_20px_60px_rgba(0,0,0,0.5)]"
+        >
+          <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
+            <div className="flex flex-col sm:flex-row sm:items-center gap-5">
+              {/* Avatar with Edit Icon directly on avatar */}
+              <div className="relative w-24 h-24 shrink-0 group">
+                <img
+                  src={avatarSrc}
+                  alt={user?.name || "Reader"}
+                  referrerPolicy="no-referrer"
+                  onError={() => setAvatarFailed(true)}
+                  className="w-24 h-24 rounded-full object-cover border-4 border-white dark:border-zinc-800 shadow-lg"
+                />
+                <button
+                  type="button"
+                  onClick={() => setAvatarModalOpen(true)}
+                  aria-label="Edit profile photo"
+                  title="Upload or capture photo"
+                  className="absolute bottom-0 right-0 flex h-8 w-8 items-center justify-center rounded-full bg-brand text-white shadow-md ring-2 ring-white dark:ring-zinc-900 transition-transform hover:scale-110"
+                >
+                  <Pencil className="w-3.5 h-3.5" />
+                </button>
+              </div>
+
+              <div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <h1 className="font-serif text-2xl sm:text-3xl font-bold text-ink">
+                    {user?.name}
+                  </h1>
+                  {user?.emailVerified && (
+                    <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/15 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-700 dark:text-emerald-300">
+                      <ShieldCheck className="w-3 h-3" /> Verified
+                    </span>
+                  )}
+                </div>
+                <p className="text-sm text-ink-muted mt-0.5">{user?.email}</p>
+                <div className="mt-3 flex flex-wrap items-center gap-3">
+                  <span className="px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-wider rounded-full bg-brand/10 text-brand">
+                    {user?.role || "reader"}
+                  </span>
+                  <div className="flex items-center gap-2 text-xs text-ink-muted">
+                    <span>Profile {completeness}% complete</span>
+                    <div className="w-24 h-1.5 rounded-full bg-zinc-200 dark:bg-zinc-800 overflow-hidden">
+                      <motion.div
+                        initial={{ width: 0 }}
+                        animate={{ width: `${completeness}%` }}
+                        transition={{ duration: 0.6 }}
+                        className="h-full rounded-full bg-brand"
+                      />
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <button
+              onClick={handleLogout}
+              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl border border-zinc-200/80 dark:border-zinc-700 bg-white/70 dark:bg-zinc-800/70 hover:bg-white dark:hover:bg-zinc-800 text-sm font-medium self-start md:self-center shadow-sm transition-all"
+            >
+              <LogOut className="w-4 h-4 text-brand" />
+              Sign Out
+            </button>
           </div>
-        </div>
+        </motion.div>
 
-        <button
-          onClick={handleLogout}
-          className="inline-flex items-center gap-2 px-4 py-2 rounded-lg border border-[var(--color-rule)] hover:bg-[var(--color-paper-subtle)] text-sm font-medium self-start sm:self-auto"
-        >
-          <LogOut className="w-4 h-4" />
-          Sign Out
-        </button>
-      </div>
+        <AnimatePresence>
+          {feedback.message && (
+            <motion.div
+              initial={{ opacity: 0, y: -8 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -8 }}
+              role="alert"
+              className={`mb-6 px-4 py-3 rounded-2xl text-sm flex items-center gap-2 border backdrop-blur-md shadow-sm ${
+                feedback.type === "success"
+                  ? "bg-emerald-50/90 border-emerald-300 text-emerald-800 dark:bg-emerald-950/60 dark:border-emerald-800 dark:text-emerald-200"
+                  : "bg-red-50/90 border-red-300 text-red-800 dark:bg-red-950/60 dark:border-red-800 dark:text-red-200"
+              }`}
+            >
+              <CheckCircle2 className="w-4 h-4 shrink-0" />
+              {feedback.message}
+            </motion.div>
+          )}
+        </AnimatePresence>
 
-      {feedback.message && (
-        <div
-          role="alert"
-          className={`mb-6 px-4 py-3 rounded-lg text-sm flex items-center gap-2 border ${
-            feedback.type === "success"
-              ? "bg-emerald-50 border-emerald-300 text-emerald-800 dark:bg-emerald-950/40 dark:border-emerald-800 dark:text-emerald-200"
-              : "bg-red-50 border-red-300 text-red-800 dark:bg-red-950/40 dark:border-red-800 dark:text-red-200"
-          }`}
-        >
-          <CheckCircle2 className="w-4 h-4 shrink-0" />
-          {feedback.message}
-        </div>
-      )}
-
-      <div className="grid grid-cols-1 lg:grid-cols-4 gap-8">
-        {/* Sidebar Tabs */}
-        <aside className="lg:col-span-1 space-y-1.5">
+        {/* Animated Glassmorphic Navigation Tabs */}
+        <div className="mb-6 flex flex-wrap gap-2 rounded-2xl border border-white/60 dark:border-zinc-700/60 bg-white/60 dark:bg-zinc-900/55 backdrop-blur-xl p-1.5 shadow-sm">
           {TABS.map((tab) => {
             const Icon = tab.icon;
             const active = activeTab === tab.id;
@@ -347,394 +440,424 @@ export default function ReaderProfilePage() {
               <button
                 key={tab.id}
                 onClick={() => setActiveTab(tab.id)}
-                className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium transition-colors ${
-                  active
-                    ? "bg-brand text-white"
-                    : "bg-[var(--color-paper-card)] border border-[var(--color-rule)] hover:bg-[var(--color-paper-subtle)]"
+                className={`relative flex-1 min-w-[120px] flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold transition-colors ${
+                  active ? "text-white" : "text-ink-secondary hover:text-ink"
                 }`}
               >
-                <Icon className="w-4 h-4" />
-                {tab.label}
+                {active && (
+                  <motion.span
+                    layoutId="reader-tab-pill"
+                    transition={{ type: "spring", stiffness: 360, damping: 28 }}
+                    className="absolute inset-0 rounded-xl bg-brand shadow-[0_6px_18px_rgba(185,28,28,0.3)]"
+                  />
+                )}
+                <Icon className="relative z-10 w-4 h-4" />
+                <span className="relative z-10">{tab.label}</span>
               </button>
             );
           })}
-        </aside>
+        </div>
 
-        {/* Tab Content */}
-        <div className="lg:col-span-3">
-          {activeTab === "overview" && (
-            <div className="bg-[var(--color-paper-card)] border border-[var(--color-rule)] rounded-2xl p-6">
-              <h2 className="font-serif text-xl font-bold mb-4">Edit Profile</h2>
-              <form onSubmit={handleProfileSave} className="space-y-4 max-w-xl">
-                <div>
-                  <label className="block text-sm font-medium mb-1">Full Name</label>
-                  <input
-                    type="text"
-                    required
-                    value={profileForm.name}
-                    onChange={(e) => setProfileForm({ ...profileForm, name: e.target.value })}
-                    className="w-full px-3.5 py-2.5 rounded-lg border border-[var(--color-rule)] bg-[var(--color-paper)] text-sm"
-                  />
-                </div>
-                <div>
-                  <label className="block text-sm font-medium mb-1">Avatar Image URL</label>
-                  <input
-                    type="url"
-                    value={profileForm.image}
-                    onChange={(e) => setProfileForm({ ...profileForm, image: e.target.value })}
-                    placeholder="https://..."
-                    className="w-full px-3.5 py-2.5 rounded-lg border border-[var(--color-rule)] bg-[var(--color-paper)] text-sm"
-                  />
-                </div>
-                <div>
-                  <label className="block text-sm font-medium mb-1">Mobile Number</label>
-                  <input
-                    type="tel"
-                    value={profileForm.mobile}
-                    onChange={(e) => setProfileForm({ ...profileForm, mobile: e.target.value })}
-                    placeholder="+91 ..."
-                    className="w-full px-3.5 py-2.5 rounded-lg border border-[var(--color-rule)] bg-[var(--color-paper)] text-sm"
-                  />
-                </div>
-                <div>
-                  <label className="block text-sm font-medium mb-1">Bio</label>
-                  <textarea
-                    rows={3}
-                    value={profileForm.bio}
-                    onChange={(e) => setProfileForm({ ...profileForm, bio: e.target.value })}
-                    placeholder="Tell us about your reading interests..."
-                    className="w-full px-3.5 py-2.5 rounded-lg border border-[var(--color-rule)] bg-[var(--color-paper)] text-sm"
-                  />
-                </div>
-                <button
-                  type="submit"
-                  disabled={savingProfile}
-                  className="px-5 py-2.5 rounded-lg bg-brand hover:bg-brand-hover text-white text-sm font-semibold disabled:opacity-60"
-                >
-                  {savingProfile ? "Saving..." : "Save Profile"}
-                </button>
-              </form>
-            </div>
-          )}
-
-          {activeTab === "saved" && (
-            <div className="bg-[var(--color-paper-card)] border border-[var(--color-rule)] rounded-2xl p-6">
-              <h2 className="font-serif text-xl font-bold mb-4">Saved News & Articles</h2>
-              {loadingBookmarks ? (
-                <p className="text-sm text-[var(--color-ink-muted)]">Loading saved stories...</p>
-              ) : bookmarks.length === 0 ? (
-                <div className="text-center py-12 border border-dashed border-[var(--color-rule)] rounded-xl">
-                  <Bookmark className="w-8 h-8 mx-auto text-[var(--color-ink-muted)] mb-2" />
-                  <p className="text-sm text-[var(--color-ink-muted)] mb-3">
-                    You haven&apos;t saved any articles yet.
-                  </p>
-                  <Link href="/" className="text-sm font-semibold text-brand hover:underline">
-                    Explore latest news
-                  </Link>
-                </div>
-              ) : (
-                <div className="space-y-4">
-                  {bookmarks.map((item) => (
-                    <div
-                      key={item._id}
-                      className="flex flex-col sm:flex-row gap-4 p-4 rounded-xl border border-[var(--color-rule)] bg-[var(--color-paper)]"
-                    >
-                      {item.image && (
-                        <img
-                          src={item.image}
-                          alt={item.name}
-                          className="w-full sm:w-32 h-24 object-cover rounded-lg shrink-0"
-                        />
-                      )}
-                      <div className="flex-1 min-w-0">
-                        <div className="flex items-center gap-2 text-xs text-brand font-semibold uppercase mb-1">
-                          <span>{item.category?.name || "News"}</span>
-                        </div>
-                        <Link
-                          href={getArticleUrl(item)}
-                          className="font-serif text-lg font-bold hover:text-brand line-clamp-2"
-                        >
-                          {item.name}
-                        </Link>
-                        <div className="flex flex-wrap items-center gap-3 text-xs text-[var(--color-ink-muted)] mt-2">
-                          {item.author_name && <span>By {item.author_name}</span>}
-                          {item.publish_date && (
-                            <span className="inline-flex items-center gap-1">
-                              <Calendar className="w-3.5 h-3.5" />
-                              {new Date(item.publish_date).toLocaleDateString("en-IN")}
-                            </span>
-                          )}
-                        </div>
-                      </div>
-                      <button
-                        onClick={() => handleRemoveBookmark(item._id)}
-                        aria-label="Remove bookmark"
-                        className="self-start p-2 rounded-lg text-[var(--color-ink-muted)] hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-950/30"
-                      >
-                        <Trash2 className="w-4 h-4" />
-                      </button>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </div>
-          )}
-
-          {activeTab === "preferences" && (
-            <div className="bg-[var(--color-paper-card)] border border-[var(--color-rule)] rounded-2xl p-6 space-y-6">
+        {/* Animated Tab Panels */}
+        <AnimatePresence mode="wait">
+          <motion.div
+            key={activeTab}
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -10 }}
+            transition={{ duration: 0.22 }}
+            className="rounded-3xl border border-white/60 dark:border-zinc-700/60 bg-white/75 dark:bg-zinc-900/65 backdrop-blur-xl p-6 sm:p-8 shadow-[0_20px_50px_rgba(15,23,42,0.08)] dark:shadow-[0_20px_60px_rgba(0,0,0,0.45)]"
+          >
+            {activeTab === "overview" && (
               <div>
-                <h2 className="font-serif text-xl font-bold">News & Regional Preferences</h2>
-                <p className="text-sm text-[var(--color-ink-muted)] mt-1">
-                  Personalize your news feed and push notifications by region, category, and topic.
+                <h2 className="font-serif text-2xl font-bold mb-1">Personal Information</h2>
+                <p className="text-sm text-ink-muted mb-6">
+                  Keep your profile details up to date. Click the pencil icon on your avatar to
+                  upload or capture a new photo.
                 </p>
-              </div>
-
-              {/* States */}
-              <div>
-                <h3 className="text-sm font-semibold mb-2 flex items-center gap-1.5">
-                  <MapPin className="w-4 h-4 text-brand" /> Preferred States
-                </h3>
-                <div className="flex flex-wrap gap-2">
-                  {states.map((st) => {
-                    const selected = prefs.states.includes(st._id);
-                    return (
-                      <button
-                        key={st._id}
-                        type="button"
-                        onClick={() => togglePrefItem("states", st._id)}
-                        className={`px-3 py-1.5 rounded-full text-xs font-medium border transition-colors ${
-                          selected
-                            ? "bg-brand text-white border-brand"
-                            : "bg-[var(--color-paper)] border-[var(--color-rule)] hover:border-brand"
-                        }`}
-                      >
-                        {st.name}
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-
-              {/* Districts */}
-              {districts.length > 0 && (
-                <div>
-                  <h3 className="text-sm font-semibold mb-2">Preferred Districts</h3>
-                  <div className="flex flex-wrap gap-2">
-                    {districts.map((dist) => {
-                      const selected = prefs.districts.includes(dist._id);
-                      return (
-                        <button
-                          key={dist._id}
-                          type="button"
-                          onClick={() => togglePrefItem("districts", dist._id)}
-                          className={`px-3 py-1.5 rounded-full text-xs font-medium border transition-colors ${
-                            selected
-                              ? "bg-brand text-white border-brand"
-                              : "bg-[var(--color-paper)] border-[var(--color-rule)] hover:border-brand"
-                          }`}
-                        >
-                          {dist.name}
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
-              )}
-
-              {/* Sub-districts */}
-              {subDistricts.length > 0 && (
-                <div>
-                  <h3 className="text-sm font-semibold mb-2">Preferred Sub-districts</h3>
-                  <div className="flex flex-wrap gap-2">
-                    {subDistricts.map((sub) => {
-                      const selected = prefs.subDistricts.includes(sub._id);
-                      return (
-                        <button
-                          key={sub._id}
-                          type="button"
-                          onClick={() => togglePrefItem("subDistricts", sub._id)}
-                          className={`px-3 py-1.5 rounded-full text-xs font-medium border transition-colors ${
-                            selected
-                              ? "bg-brand text-white border-brand"
-                              : "bg-[var(--color-paper)] border-[var(--color-rule)] hover:border-brand"
-                          }`}
-                        >
-                          {sub.name}
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
-              )}
-
-              {/* Categories */}
-              <div>
-                <h3 className="text-sm font-semibold mb-2">Preferred Categories</h3>
-                <div className="flex flex-wrap gap-2">
-                  {categories.map((cat) => {
-                    const selected = prefs.categories.includes(cat._id);
-                    return (
-                      <button
-                        key={cat._id}
-                        type="button"
-                        onClick={() => togglePrefItem("categories", cat._id)}
-                        className={`px-3 py-1.5 rounded-full text-xs font-medium border transition-colors ${
-                          selected
-                            ? "bg-brand text-white border-brand"
-                            : "bg-[var(--color-paper)] border-[var(--color-rule)] hover:border-brand"
-                        }`}
-                      >
-                        {cat.name}
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-
-              {/* Tags */}
-              <div>
-                <h3 className="text-sm font-semibold mb-2">Topics & Tags</h3>
-                <div className="flex flex-wrap gap-2">
-                  {tags.map((tag) => {
-                    const selected = prefs.tags.includes(tag._id);
-                    return (
-                      <button
-                        key={tag._id}
-                        type="button"
-                        onClick={() => togglePrefItem("tags", tag._id)}
-                        className={`px-3 py-1.5 rounded-full text-xs font-medium border transition-colors ${
-                          selected
-                            ? "bg-brand text-white border-brand"
-                            : "bg-[var(--color-paper)] border-[var(--color-rule)] hover:border-brand"
-                        }`}
-                      >
-                        #{tag.name}
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-
-              <button
-                type="button"
-                disabled={savingPrefs}
-                onClick={handleSavePreferences}
-                className="px-5 py-2.5 rounded-lg bg-brand hover:bg-brand-hover text-white text-sm font-semibold disabled:opacity-60"
-              >
-                {savingPrefs ? "Saving preferences..." : "Save Preferences"}
-              </button>
-            </div>
-          )}
-
-          {activeTab === "settings" && (
-            <div className="space-y-6">
-              {/* Push Notifications */}
-              <div className="bg-[var(--color-paper-card)] border border-[var(--color-rule)] rounded-2xl p-6">
-                <h2 className="font-serif text-xl font-bold mb-2">Push Notifications</h2>
-                <p className="text-sm text-[var(--color-ink-muted)] mb-4">
-                  Receive breaking news and regional updates matching your selected preferences.
-                </p>
-                {push.error && (
-                  <p className="text-xs text-red-600 mb-3">{push.error}</p>
-                )}
-                <div className="flex items-center gap-3">
-                  {push.subscribed ? (
-                    <button
-                      type="button"
-                      disabled={push.loading}
-                      onClick={push.disablePush}
-                      className="inline-flex items-center gap-2 px-4 py-2 rounded-lg border border-[var(--color-rule)] text-sm font-medium hover:bg-[var(--color-paper-subtle)]"
-                    >
-                      <BellOff className="w-4 h-4" />
-                      Disable Push Notifications
-                    </button>
-                  ) : (
-                    <button
-                      type="button"
-                      disabled={push.loading || !push.supported}
-                      onClick={() => push.enablePush(prefs)}
-                      className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-brand hover:bg-brand-hover text-white text-sm font-semibold disabled:opacity-60"
-                    >
-                      <Bell className="w-4 h-4" />
-                      Enable Push Notifications
-                    </button>
-                  )}
-                  <span className="text-xs text-[var(--color-ink-muted)]">
-                    Status: {push.subscribed ? "Subscribed" : `Permission ${push.permission}`}
-                  </span>
-                </div>
-              </div>
-
-              {/* Change Password */}
-              <div className="bg-[var(--color-paper-card)] border border-[var(--color-rule)] rounded-2xl p-6">
-                <h2 className="font-serif text-xl font-bold mb-4">Change Password</h2>
-                <form onSubmit={handlePasswordChange} className="space-y-4 max-w-md">
+                <form onSubmit={handleProfileSave} className="space-y-4 max-w-xl">
                   <div>
-                    <label className="block text-sm font-medium mb-1">Current Password</label>
+                    <label className="block text-xs font-semibold uppercase tracking-wider text-ink-muted mb-1.5">
+                      Full Name
+                    </label>
                     <input
-                      type="password"
-                      value={pwForm.currentPassword}
-                      onChange={(e) =>
-                        setPwForm({ ...pwForm, currentPassword: e.target.value })
-                      }
-                      placeholder="Leave blank if you signed up with Google/OTP"
-                      className="w-full px-3.5 py-2.5 rounded-lg border border-[var(--color-rule)] bg-[var(--color-paper)] text-sm"
+                      type="text"
+                      required
+                      value={profileForm.name}
+                      onChange={(e) => setProfileForm({ ...profileForm, name: e.target.value })}
+                      className="w-full px-4 py-2.5 rounded-xl border border-zinc-200 dark:border-zinc-700 bg-white/80 dark:bg-zinc-950/60 text-sm focus:outline-none focus:ring-2 focus:ring-brand/30"
                     />
                   </div>
                   <div>
-                    <label className="block text-sm font-medium mb-1">New Password</label>
+                    <label className="block text-xs font-semibold uppercase tracking-wider text-ink-muted mb-1.5">
+                      Mobile Number
+                    </label>
                     <input
-                      type="password"
-                      required
-                      minLength={8}
-                      value={pwForm.newPassword}
-                      onChange={(e) => setPwForm({ ...pwForm, newPassword: e.target.value })}
-                      className="w-full px-3.5 py-2.5 rounded-lg border border-[var(--color-rule)] bg-[var(--color-paper)] text-sm"
+                      type="tel"
+                      value={profileForm.mobile}
+                      onChange={(e) => setProfileForm({ ...profileForm, mobile: e.target.value })}
+                      placeholder="+91 ..."
+                      className="w-full px-4 py-2.5 rounded-xl border border-zinc-200 dark:border-zinc-700 bg-white/80 dark:bg-zinc-950/60 text-sm focus:outline-none focus:ring-2 focus:ring-brand/30"
                     />
                   </div>
                   <div>
-                    <label className="block text-sm font-medium mb-1">Confirm New Password</label>
-                    <input
-                      type="password"
-                      required
-                      value={pwForm.confirmPassword}
-                      onChange={(e) =>
-                        setPwForm({ ...pwForm, confirmPassword: e.target.value })
-                      }
-                      className="w-full px-3.5 py-2.5 rounded-lg border border-[var(--color-rule)] bg-[var(--color-paper)] text-sm"
+                    <label className="block text-xs font-semibold uppercase tracking-wider text-ink-muted mb-1.5">
+                      Bio
+                    </label>
+                    <textarea
+                      rows={3}
+                      value={profileForm.bio}
+                      onChange={(e) => setProfileForm({ ...profileForm, bio: e.target.value })}
+                      placeholder="Tell us about your reading interests..."
+                      className="w-full px-4 py-2.5 rounded-xl border border-zinc-200 dark:border-zinc-700 bg-white/80 dark:bg-zinc-950/60 text-sm focus:outline-none focus:ring-2 focus:ring-brand/30"
                     />
                   </div>
                   <button
                     type="submit"
-                    disabled={savingPw}
-                    className="px-5 py-2.5 rounded-lg bg-brand hover:bg-brand-hover text-white text-sm font-semibold disabled:opacity-60"
+                    disabled={savingProfile}
+                    className="px-6 py-2.5 rounded-xl bg-brand hover:bg-brand-hover text-white text-sm font-semibold shadow-[0_8px_20px_rgba(185,28,28,0.25)] disabled:opacity-60 transition-all"
                   >
-                    {savingPw ? "Updating..." : "Update Password"}
+                    {savingProfile ? "Saving..." : "Save Profile"}
                   </button>
                 </form>
               </div>
+            )}
 
-              {/* Danger Zone */}
-              <div className="bg-[var(--color-paper-card)] border border-red-200 dark:border-red-900 rounded-2xl p-6">
-                <h2 className="font-serif text-xl font-bold text-red-600 mb-2">
-                  Delete Account
-                </h2>
-                <p className="text-sm text-[var(--color-ink-muted)] mb-4">
-                  Permanently delete your reader account, saved bookmarks, and notification
-                  preferences.
+            {activeTab === "saved" && (
+              <div>
+                <h2 className="font-serif text-2xl font-bold mb-1">Saved News &amp; Articles</h2>
+                <p className="text-sm text-ink-muted mb-6">
+                  Stories you have bookmarked for reading later.
                 </p>
+                {loadingBookmarks ? (
+                  <p className="text-sm text-ink-muted">Loading saved stories...</p>
+                ) : bookmarks.length === 0 ? (
+                  <div className="text-center py-14 border border-dashed border-zinc-300 dark:border-zinc-700 rounded-2xl">
+                    <Bookmark className="w-9 h-9 mx-auto text-ink-muted mb-2" />
+                    <p className="text-sm text-ink-muted mb-3">
+                      You haven&apos;t saved any articles yet.
+                    </p>
+                    <Link href="/" className="text-sm font-semibold text-brand hover:underline">
+                      Explore latest news
+                    </Link>
+                  </div>
+                ) : (
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    {bookmarks.map((item) => (
+                      <motion.div
+                        key={item._id}
+                        whileHover={{ y: -2 }}
+                        className="flex gap-4 p-4 rounded-2xl border border-zinc-200/80 dark:border-zinc-700/70 bg-white/70 dark:bg-zinc-950/40 shadow-sm"
+                      >
+                        {item.image && (
+                          <img
+                            src={item.image}
+                            alt={item.name}
+                            className="w-24 h-24 object-cover rounded-xl shrink-0"
+                          />
+                        )}
+                        <div className="flex-1 min-w-0 flex flex-col justify-between">
+                          <div>
+                            <span className="text-[11px] font-bold uppercase text-brand">
+                              {item.category?.name || "News"}
+                            </span>
+                            <Link
+                              href={getArticleUrl(item)}
+                              className="font-serif text-base font-bold hover:text-brand line-clamp-2 block mt-0.5"
+                            >
+                              {item.name}
+                            </Link>
+                          </div>
+                          <div className="flex items-center justify-between text-xs text-ink-muted mt-2">
+                            {item.publish_date && (
+                              <span className="inline-flex items-center gap-1">
+                                <Calendar className="w-3 h-3" />
+                                {new Date(item.publish_date).toLocaleDateString("en-IN")}
+                              </span>
+                            )}
+                            <button
+                              onClick={() => handleRemoveBookmark(item._id)}
+                              aria-label="Remove bookmark"
+                              className="p-1.5 rounded-lg text-ink-muted hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-950/30"
+                            >
+                              <Trash2 className="w-4 h-4" />
+                            </button>
+                          </div>
+                        </div>
+                      </motion.div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
+
+            {activeTab === "preferences" && (
+              <div className="space-y-6">
+                <div>
+                  <h2 className="font-serif text-2xl font-bold">News &amp; Regional Preferences</h2>
+                  <p className="text-sm text-ink-muted mt-1">
+                    Personalize your news feed and push notifications by region, category, and
+                    topic.
+                  </p>
+                </div>
+
+                <div>
+                  <h3 className="text-sm font-semibold mb-2.5 flex items-center gap-1.5">
+                    <MapPin className="w-4 h-4 text-brand" /> Preferred States
+                  </h3>
+                  <div className="flex flex-wrap gap-2">
+                    {states.map((st) => {
+                      const selected = prefs.states.includes(st._id);
+                      return (
+                        <button
+                          key={st._id}
+                          type="button"
+                          onClick={() => togglePrefItem("states", st._id)}
+                          className={`px-3.5 py-1.5 rounded-full text-xs font-medium border transition-all ${
+                            selected
+                              ? "bg-brand text-white border-brand shadow-sm"
+                              : "bg-white/70 dark:bg-zinc-950/40 border-zinc-200 dark:border-zinc-700 hover:border-brand"
+                          }`}
+                        >
+                          {st.name}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                {districts.length > 0 && (
+                  <div>
+                    <h3 className="text-sm font-semibold mb-2.5">Preferred Districts</h3>
+                    <div className="flex flex-wrap gap-2">
+                      {districts.map((dist) => {
+                        const selected = prefs.districts.includes(dist._id);
+                        return (
+                          <button
+                            key={dist._id}
+                            type="button"
+                            onClick={() => togglePrefItem("districts", dist._id)}
+                            className={`px-3.5 py-1.5 rounded-full text-xs font-medium border transition-all ${
+                              selected
+                                ? "bg-brand text-white border-brand shadow-sm"
+                                : "bg-white/70 dark:bg-zinc-950/40 border-zinc-200 dark:border-zinc-700 hover:border-brand"
+                            }`}
+                          >
+                            {dist.name}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
+
+                {subDistricts.length > 0 && (
+                  <div>
+                    <h3 className="text-sm font-semibold mb-2.5">Preferred Sub-districts</h3>
+                    <div className="flex flex-wrap gap-2">
+                      {subDistricts.map((sub) => {
+                        const selected = prefs.subDistricts.includes(sub._id);
+                        return (
+                          <button
+                            key={sub._id}
+                            type="button"
+                            onClick={() => togglePrefItem("subDistricts", sub._id)}
+                            className={`px-3.5 py-1.5 rounded-full text-xs font-medium border transition-all ${
+                              selected
+                                ? "bg-brand text-white border-brand shadow-sm"
+                                : "bg-white/70 dark:bg-zinc-950/40 border-zinc-200 dark:border-zinc-700 hover:border-brand"
+                            }`}
+                          >
+                            {sub.name}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
+
+                <div>
+                  <h3 className="text-sm font-semibold mb-2.5">Preferred Categories</h3>
+                  <div className="flex flex-wrap gap-2">
+                    {categories.map((cat) => {
+                      const selected = prefs.categories.includes(cat._id);
+                      return (
+                        <button
+                          key={cat._id}
+                          type="button"
+                          onClick={() => togglePrefItem("categories", cat._id)}
+                          className={`px-3.5 py-1.5 rounded-full text-xs font-medium border transition-all ${
+                            selected
+                              ? "bg-brand text-white border-brand shadow-sm"
+                              : "bg-white/70 dark:bg-zinc-950/40 border-zinc-200 dark:border-zinc-700 hover:border-brand"
+                          }`}
+                        >
+                          {cat.name}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                <div>
+                  <h3 className="text-sm font-semibold mb-2.5">Topics &amp; Tags</h3>
+                  <div className="flex flex-wrap gap-2">
+                    {tags.map((tag) => {
+                      const selected = prefs.tags.includes(tag._id);
+                      return (
+                        <button
+                          key={tag._id}
+                          type="button"
+                          onClick={() => togglePrefItem("tags", tag._id)}
+                          className={`px-3.5 py-1.5 rounded-full text-xs font-medium border transition-all ${
+                            selected
+                              ? "bg-brand text-white border-brand shadow-sm"
+                              : "bg-white/70 dark:bg-zinc-950/40 border-zinc-200 dark:border-zinc-700 hover:border-brand"
+                          }`}
+                        >
+                          #{tag.name}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
                 <button
                   type="button"
-                  onClick={handleDeleteAccount}
-                  className="px-4 py-2 rounded-lg bg-red-600 hover:bg-red-700 text-white text-sm font-semibold"
+                  disabled={savingPrefs}
+                  onClick={handleSavePreferences}
+                  className="px-6 py-2.5 rounded-xl bg-brand hover:bg-brand-hover text-white text-sm font-semibold shadow-[0_8px_20px_rgba(185,28,28,0.25)] disabled:opacity-60"
                 >
-                  Delete My Account
+                  {savingPrefs ? "Saving preferences..." : "Save Preferences"}
                 </button>
               </div>
-            </div>
-          )}
-        </div>
-      </div>
-    </Container>
+            )}
+
+            {activeTab === "settings" && (
+              <div className="space-y-8">
+                <div className="rounded-2xl border border-zinc-200/80 dark:border-zinc-700/70 bg-white/60 dark:bg-zinc-950/40 p-5">
+                  <h2 className="font-serif text-xl font-bold mb-1.5">Push Notifications</h2>
+                  <p className="text-sm text-ink-muted mb-4">
+                    Receive breaking news and regional updates matching your selected preferences.
+                  </p>
+                  {push.error && <p className="text-xs text-red-600 mb-3">{push.error}</p>}
+                  <div className="flex flex-wrap items-center gap-3">
+                    {push.subscribed ? (
+                      <button
+                        type="button"
+                        disabled={push.loading}
+                        onClick={push.disablePush}
+                        className="inline-flex items-center gap-2 px-4 py-2 rounded-xl border border-zinc-300 dark:border-zinc-700 text-sm font-medium"
+                      >
+                        <BellOff className="w-4 h-4" />
+                        Disable Push Notifications
+                      </button>
+                    ) : (
+                      <button
+                        type="button"
+                        disabled={push.loading || !push.supported}
+                        onClick={() => push.enablePush(prefs)}
+                        className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-brand hover:bg-brand-hover text-white text-sm font-semibold disabled:opacity-60"
+                      >
+                        <Bell className="w-4 h-4" />
+                        Enable Push Notifications
+                      </button>
+                    )}
+                    <span className="text-xs text-ink-muted">
+                      Status: {push.subscribed ? "Subscribed" : `Permission ${push.permission}`}
+                    </span>
+                  </div>
+                </div>
+
+                <div>
+                  <h2 className="font-serif text-xl font-bold mb-4">Change Password</h2>
+                  <form onSubmit={handlePasswordChange} className="space-y-4 max-w-md">
+                    <div>
+                      <label className="block text-xs font-semibold uppercase tracking-wider text-ink-muted mb-1">
+                        Current Password
+                      </label>
+                      <input
+                        type="password"
+                        value={pwForm.currentPassword}
+                        onChange={(e) =>
+                          setPwForm({ ...pwForm, currentPassword: e.target.value })
+                        }
+                        placeholder="Leave blank if you signed up with Google/OTP"
+                        className="w-full px-4 py-2.5 rounded-xl border border-zinc-200 dark:border-zinc-700 bg-white/80 dark:bg-zinc-950/60 text-sm"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-semibold uppercase tracking-wider text-ink-muted mb-1">
+                        New Password
+                      </label>
+                      <input
+                        type="password"
+                        required
+                        minLength={8}
+                        value={pwForm.newPassword}
+                        onChange={(e) => setPwForm({ ...pwForm, newPassword: e.target.value })}
+                        className="w-full px-4 py-2.5 rounded-xl border border-zinc-200 dark:border-zinc-700 bg-white/80 dark:bg-zinc-950/60 text-sm"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-semibold uppercase tracking-wider text-ink-muted mb-1">
+                        Confirm New Password
+                      </label>
+                      <input
+                        type="password"
+                        required
+                        value={pwForm.confirmPassword}
+                        onChange={(e) =>
+                          setPwForm({ ...pwForm, confirmPassword: e.target.value })
+                        }
+                        className="w-full px-4 py-2.5 rounded-xl border border-zinc-200 dark:border-zinc-700 bg-white/80 dark:bg-zinc-950/60 text-sm"
+                      />
+                    </div>
+                    <button
+                      type="submit"
+                      disabled={savingPw}
+                      className="px-5 py-2.5 rounded-xl bg-brand hover:bg-brand-hover text-white text-sm font-semibold disabled:opacity-60"
+                    >
+                      {savingPw ? "Updating..." : "Update Password"}
+                    </button>
+                  </form>
+                </div>
+
+                <div className="rounded-2xl border border-red-200 dark:border-red-900/70 bg-red-50/50 dark:bg-red-950/20 p-5">
+                  <h2 className="font-serif text-xl font-bold text-red-600 mb-1.5">
+                    Delete Account
+                  </h2>
+                  <p className="text-sm text-ink-muted mb-4">
+                    Permanently delete your reader account, saved bookmarks, and notification
+                    preferences.
+                  </p>
+                  <button
+                    type="button"
+                    onClick={handleDeleteAccount}
+                    className="px-4 py-2 rounded-xl bg-red-600 hover:bg-red-700 text-white text-sm font-semibold"
+                  >
+                    Delete My Account
+                  </button>
+                </div>
+              </div>
+            )}
+          </motion.div>
+        </AnimatePresence>
+      </Container>
+
+      <AvatarUploadModal
+        open={avatarModalOpen}
+        onClose={() => setAvatarModalOpen(false)}
+        onSave={handleAvatarUpload}
+        currentImage={avatarSrc}
+      />
+
+      <SignOutModal
+        open={signOutOpen}
+        loading={signingOut}
+        onClose={() => setSignOutOpen(false)}
+        onConfirm={confirmLogout}
+      />
+    </div>
   );
 }

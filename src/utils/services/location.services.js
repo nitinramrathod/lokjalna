@@ -31,6 +31,21 @@ export const getSubDistricts = async (districtId = "", stateId = "", search = ""
   return json.data || [];
 };
 
+export const fetchStatesPage = async (params = {}) => {
+  const res = await api.get("/locations/states", { params });
+  return res.data;
+};
+
+export const fetchDistrictsPage = async (params = {}) => {
+  const res = await api.get("/locations/districts", { params });
+  return res.data;
+};
+
+export const fetchSubDistrictsPage = async (params = {}) => {
+  const res = await api.get("/locations/sub-districts", { params });
+  return res.data;
+};
+
 export const createState = async (payload) => {
   const res = await api.post("/locations/states", payload);
   return res.data;
@@ -43,5 +58,20 @@ export const createDistrict = async (payload) => {
 
 export const createSubDistrict = async (payload) => {
   const res = await api.post("/locations/sub-districts", payload);
+  return res.data;
+};
+
+export const deleteState = async (id) => {
+  const res = await api.delete(`/locations/states/${id}`);
+  return res.data;
+};
+
+export const deleteDistrict = async (id) => {
+  const res = await api.delete(`/locations/districts/${id}`);
+  return res.data;
+};
+
+export const deleteSubDistrict = async (id) => {
+  const res = await api.delete(`/locations/sub-districts/${id}`);
   return res.data;
 };
