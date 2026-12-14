@@ -24,7 +24,7 @@ export default function Table({
   const limit = pagination?.limit || 10;
 
   return (
-    <div className="overflow-hidden rounded-xl border border-rule bg-paper-card shadow-editorial">
+    <div className="flex min-h-[80vh] flex-col overflow-hidden rounded-xl border border-rule bg-paper-card shadow-editorial">
       {/* Table Header */}
       <div className="flex flex-wrap items-center justify-between gap-4 border-b border-rule px-5 py-4 sm:px-6">
         <div>
@@ -62,7 +62,7 @@ export default function Table({
       )}
 
       {/* Responsive Table */}
-      <div className="overflow-x-auto">
+      <div className="flex-1 overflow-x-auto">
         <table className="w-full border-collapse text-left text-sm">
           <thead>
             <tr className="border-b border-rule bg-paper-subtle text-xs font-semibold uppercase tracking-wider text-ink-muted">

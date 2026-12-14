@@ -36,10 +36,8 @@ async function adminGetNews(params = {}) {
     method: "GET",
     url: `${BASE_URL_V1}/admin/news`,
     params,
-    headers: {
-      "Content-Type": "multipart/form-data",
-      Authorization: `Bearer ${token}`,
-    },
+    withCredentials: true,
+    headers: token ? { Authorization: `Bearer ${token}` } : {},
   });
 }
 
@@ -50,10 +48,8 @@ async function adminGetArticles(params = {}) {
     method: "GET",
     url: `${BASE_URL_V1}/admin/news`,
     params: { type: "article", ...params },
-    headers: {
-      "Content-Type": "multipart/form-data",
-      Authorization: `Bearer ${token}`,
-    },
+    withCredentials: true,
+    headers: token ? { Authorization: `Bearer ${token}` } : {},
   });
 }
 
@@ -102,10 +98,8 @@ async function deleteNews(id) {
   const token = getToken();
   const response = await fetch(`${BASE_URL_V1}/admin/news/${id}`, {
     method: "DELETE",
-    headers: {
-      "Content-Type": "multipart/form-data",
-      Authorization: `Bearer ${token}`,
-    },
+    credentials: "include",
+    headers: token ? { Authorization: `Bearer ${token}` } : {},
     cache: "no-store",
   });
 

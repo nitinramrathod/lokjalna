@@ -26,6 +26,7 @@ import useAuth from "@/utils/helper/useAuth";
 export default function Dashboard() {
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [apiError, setApiError] = useState("");
   const user = useAuth();
   const isAdmin = user?.role === "admin";
   const isEditorial = ["admin", "editor"].includes(user?.role);
@@ -37,6 +38,10 @@ export default function Dashboard() {
         setData(res?.data?.data || {});
       } catch (error) {
         console.error("Error fetching dashboard stats:", error);
+        setApiError(
+          error?.response?.data?.message ||
+            "Could not load dashboard stats. Please sign out and sign in again."
+        );
       } finally {
         setLoading(false);
       }
@@ -160,6 +165,14 @@ export default function Dashboard() {
       </div>
 
       {/* Primary KPI Grid */}
+      {apiError && (
+        <div
+          role="alert"
+          className="rounded-xl border border-red-300 bg-red-50 dark:bg-red-950/40 dark:border-red-800 px-4 py-3 text-sm text-red-700 dark:text-red-300"
+        >
+          {apiError}
+        </div>
+      )}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {primaryStats.map((stat) => {
           const Icon = stat.icon;
