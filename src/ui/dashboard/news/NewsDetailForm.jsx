@@ -14,6 +14,11 @@ import {
   fetchCategories,
   fetchTags,
 } from "@/utils/services/dashboard.services";
+import {
+  getStates,
+  getDistricts,
+  getSubDistricts,
+} from "@/utils/services/location.services";
 import { postNews, updateNews } from "@/utils/services/news.services";
 
 export default function NewsDetailForm({ defaultData = null }) {
@@ -23,9 +28,16 @@ export default function NewsDetailForm({ defaultData = null }) {
         tags: transformToOptions(defaultData?.tags),
         category: transformToOptions(defaultData?.category),
         type: transformToOptions(defaultData?.type),
+        state: transformToOptions(defaultData?.state),
+        district: transformToOptions(defaultData?.district),
+        subDistrict: transformToOptions(defaultData?.subDistrict),
+        isBreaking: Boolean(defaultData?.isBreaking),
+        isFeatured: Boolean(defaultData?.isFeatured),
       }
     : {
         type: { label: "News", value: "news" },
+        isBreaking: false,
+        isFeatured: false,
       };
 
   const [data, setData] = useState(formattedData);
@@ -42,6 +54,9 @@ export default function NewsDetailForm({ defaultData = null }) {
     ],
     categories: [],
     tags: [],
+    states: [],
+    districts: [],
+    subDistricts: [],
   });
 
   const saveNews = defaultData?._id ? updateNews : postNews;
@@ -58,14 +73,28 @@ export default function NewsDetailForm({ defaultData = null }) {
       if (
         value !== undefined &&
         value !== null &&
-        key !== "tags" &&
-        key !== "category" &&
-        key !== "type" &&
-        key !== "publisher"
+        ![
+          "tags",
+          "category",
+          "type",
+          "publisher",
+          "state",
+          "district",
+          "subDistrict",
+          "isBreaking",
+          "isFeatured",
+        ].includes(key)
       ) {
         formData.append(key, value);
       }
     }
+
+    formData.set("isBreaking", String(Boolean(data?.isBreaking)));
+    formData.set("isFeatured", String(Boolean(data?.isFeatured)));
+
+    if (data?.state?.value) formData.set("state", data.state.value);
+    if (data?.district?.value) formData.set("district", data.district.value);
+    if (data?.subDistrict?.value) formData.set("subDistrict", data.subDistrict.value);
 
     const file = fileInputRef.current?.files?.[0];
     if (file) {
@@ -121,21 +150,67 @@ export default function NewsDetailForm({ defaultData = null }) {
   useEffect(() => {
     const fetchDropdowns = async () => {
       try {
-        const [categoryRes, tagRes] = await Promise.all([
+        const [categoryRes, tagRes, stateList] = await Promise.all([
           fetchCategories(),
           fetchTags(),
+          getStates(),
         ]);
+
+        const initialStateId = defaultData?.state?._id || defaultData?.state;
+        const initialDistrictId = defaultData?.district?._id || defaultData?.district;
+
+        const [districtList, subDistrictList] = await Promise.all([
+          initialStateId ? getDistricts(initialStateId) : Promise.resolve([]),
+          initialDistrictId ? getSubDistricts(initialDistrictId) : Promise.resolve([]),
+        ]);
+
         setDropdownOptions((prev) => ({
           ...prev,
           categories: transformToOptions(categoryRes?.data?.data) || [],
           tags: transformToOptions(tagRes?.data?.data) || [],
+          states: transformToOptions(stateList) || [],
+          districts: transformToOptions(districtList) || [],
+          subDistricts: transformToOptions(subDistrictList) || [],
         }));
       } catch (error) {
         console.error("Error fetching dropdown data:", error);
       }
     };
     fetchDropdowns();
-  }, []);
+  }, [defaultData]);
+
+  const handleStateChange = async (selected) => {
+    setData((prev) => ({
+      ...prev,
+      state: selected,
+      district: null,
+      subDistrict: null,
+    }));
+    setDropdownOptions((prev) => ({ ...prev, districts: [], subDistricts: [] }));
+    if (selected?.value) {
+      const distList = await getDistricts(selected.value).catch(() => []);
+      setDropdownOptions((prev) => ({
+        ...prev,
+        districts: transformToOptions(distList) || [],
+      }));
+    }
+  };
+
+  const handleDistrictChange = async (selected) => {
+    setData((prev) => ({
+      ...prev,
+      district: selected,
+      subDistrict: null,
+    }));
+    setDropdownOptions((prev) => ({ ...prev, subDistricts: [] }));
+    if (selected?.value) {
+      const subList = await getSubDistricts(selected.value).catch(() => []);
+      setDropdownOptions((prev) => ({
+        ...prev,
+        subDistricts: transformToOptions(subList) || [],
+      }));
+    }
+  };
 
   return (
     <form onSubmit={handleSubmit} className="space-y-6">
@@ -277,16 +352,71 @@ export default function NewsDetailForm({ defaultData = null }) {
             error={errors?.author_name}
           />
 
+          <SingleSelect
+            label="State"
+            id="State"
+            name="state"
+            value={data?.state || null}
+            onChange={handleStateChange}
+            options={dropdownOptions.states}
+            error={errors?.state}
+          />
+
+          <SingleSelect
+            label="District"
+            id="District"
+            name="district"
+            value={data?.district || null}
+            onChange={handleDistrictChange}
+            options={dropdownOptions.districts}
+            error={errors?.district}
+          />
+
+          <SingleSelect
+            label="Sub-district / Taluka"
+            id="SubDistrict"
+            name="subDistrict"
+            value={data?.subDistrict || null}
+            onChange={(e) => handleDropdownChange(e, "subDistrict")}
+            options={dropdownOptions.subDistricts}
+            error={errors?.subDistrict}
+          />
+
           <Input
             onChange={handleInputChange}
             value={data?.location || ""}
             type="text"
             id="location"
             name="location"
-            label="Location"
-            placeholder="e.g. Jalna, Maharashtra"
+            label="Location Display Label (optional)"
+            placeholder="Auto-filled from region if left blank"
             error={errors?.location}
           />
+
+          <div className="flex flex-col gap-2.5 pt-1">
+            <label className="inline-flex items-center gap-2 text-sm font-medium text-ink cursor-pointer">
+              <input
+                type="checkbox"
+                checked={Boolean(data?.isBreaking)}
+                onChange={(e) =>
+                  setData((prev) => ({ ...prev, isBreaking: e.target.checked }))
+                }
+                className="h-4 w-4 rounded border-rule text-brand focus:ring-brand"
+              />
+              Mark as Breaking News
+            </label>
+            <label className="inline-flex items-center gap-2 text-sm font-medium text-ink cursor-pointer">
+              <input
+                type="checkbox"
+                checked={Boolean(data?.isFeatured)}
+                onChange={(e) =>
+                  setData((prev) => ({ ...prev, isFeatured: e.target.checked }))
+                }
+                className="h-4 w-4 rounded border-rule text-brand focus:ring-brand"
+              />
+              Feature on Homepage Hero
+            </label>
+          </div>
 
           <Input
             onChange={handleInputChange}

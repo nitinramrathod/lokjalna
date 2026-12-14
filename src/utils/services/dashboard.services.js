@@ -114,6 +114,13 @@ const fetchUsers = () =>
   axios({
     method: "GET",
     url: `${BASE_URL_V1}/user`,
+    headers: authHeaders(false),
+  });
+
+const fetchPublicWriters = () =>
+  axios({
+    method: "GET",
+    url: `${BASE_URL_V1}/user/writers`,
   });
 
 const fetchStats = () =>
@@ -133,6 +140,7 @@ export {
   deleteTag,
   deleteCategory,
   fetchUsers,
+  fetchPublicWriters,
   postUser,
   getUserDetail,
   deleteUser,

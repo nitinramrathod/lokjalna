@@ -1,6 +1,6 @@
 import OurWriters from "@/ui/our-writers/OurWriters";
 import SEOJsonLd from "@/utils/helper/SEOJsonLd";
-import { fetchUsers } from "@/utils/services/dashboard.services";
+import { fetchPublicWriters } from "@/utils/services/dashboard.services";
 
 export const revalidate = 600;
 
@@ -16,7 +16,7 @@ export const metadata = {
 export default async function OurWritersPage() {
   let users = [];
   try {
-    const res = await fetchUsers();
+    const res = await fetchPublicWriters();
     users = res?.data?.data || [];
   } catch (error) {
     console.error("Error fetching writers:", error);

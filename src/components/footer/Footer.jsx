@@ -97,12 +97,21 @@ export default function Footer() {
 
         <div className="mt-10 flex flex-col items-center justify-between gap-4 border-t border-zinc-800/80 pt-6 text-xs text-zinc-500 sm:flex-row">
           <p>© {currentYear} जालना लोकज्योत (Jalna Lokjyot). All rights reserved.</p>
-          <div className="flex items-center gap-6">
+          <div className="flex flex-wrap items-center justify-center gap-5">
             <Link href="/about-us" className="transition-colors hover:text-zinc-300">
               Editorial Policy
             </Link>
             <Link href="/our-writers" className="transition-colors hover:text-zinc-300">
               Our Writers
+            </Link>
+            <Link href="/faq" className="transition-colors hover:text-zinc-300">
+              FAQ
+            </Link>
+            <Link href="/privacy-policy" className="transition-colors hover:text-zinc-300">
+              Privacy Policy
+            </Link>
+            <Link href="/terms-and-conditions" className="transition-colors hover:text-zinc-300">
+              Terms &amp; Conditions
             </Link>
             <Link href="/contact-us" className="transition-colors hover:text-zinc-300">
               Contact

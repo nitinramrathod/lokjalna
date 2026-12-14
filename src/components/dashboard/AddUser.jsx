@@ -13,7 +13,9 @@ import {
 
 const USER_ROLES = [
   { label: "Admin", value: "admin" },
-  { label: "Publisher", value: "publisher" },
+  { label: "Editor", value: "editor" },
+  { label: "Writer", value: "writer" },
+  { label: "Reader", value: "reader" },
 ];
 
 export default function AddUser({ callback, id, handleClose }) {

@@ -3,6 +3,8 @@ import Link from "next/link";
 import Image from "next/image";
 import { ArrowLeft, Calendar, ChevronRight, Clock, MapPin, User } from "lucide-react";
 import Badge from "@/components/ui/Badge";
+import BookmarkButton from "@/components/news/BookmarkButton";
+import ArticleViewTracker from "./ArticleViewTracker";
 import ShareBar from "./ShareBar";
 import ReadAloudButton from "./ReadAloudButton";
 import {
@@ -69,14 +71,20 @@ export default function Landing({ data, listSlug = "local-news" }) {
       </nav>
 
       {/* Category & Meta Header */}
-      <div className="mb-4 flex flex-wrap items-center gap-3">
-        <Badge tone="brand">{categoryName}</Badge>
-        {data?.location && (
-          <span className="inline-flex items-center gap-1 text-xs font-semibold text-ink-secondary">
-            <MapPin className="h-3.5 w-3.5 text-brand" aria-hidden="true" />
-            {data.location}
-          </span>
-        )}
+      <ArticleViewTracker newsId={data?._id} />
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center gap-3">
+          <Badge tone="brand">{categoryName}</Badge>
+          {(data?.subDistrict?.name || data?.district?.name || data?.location) && (
+            <span className="inline-flex items-center gap-1 text-xs font-semibold text-ink-secondary">
+              <MapPin className="h-3.5 w-3.5 text-brand" aria-hidden="true" />
+              {[data?.subDistrict?.name, data?.district?.name, data?.state?.name]
+                .filter(Boolean)
+                .join(", ") || data.location}
+            </span>
+          )}
+        </div>
+        <BookmarkButton newsId={data?._id} />
       </div>
 
       {/* Headline */}

@@ -12,6 +12,8 @@ import {
   Tags,
   Mail,
   Users,
+  HelpCircle,
+  Bell,
   LogOut,
   ChevronLeft,
   ChevronRight,
@@ -31,6 +33,7 @@ export default function Sidebar({
   const path = usePathname();
   const user = useAuth();
   const isAdmin = user?.role === "admin";
+  const isEditorial = ["admin", "editor"].includes(user?.role);
 
   const handleLogOut = () => {
     clearToken();
@@ -43,9 +46,11 @@ export default function Sidebar({
     { label: "News", href: "/dashboard/news", icon: Newspaper, show: true },
     { label: "Create News", href: "/dashboard/news/add", icon: PlusCircle, show: true },
     { label: "Articles", href: "/dashboard/articles", icon: FileText, show: true },
-    { label: "Categories", href: "/dashboard/categories", icon: FolderKanban, show: isAdmin },
-    { label: "Tags", href: "/dashboard/tags", icon: Tags, show: isAdmin },
-    { label: "Submissions", href: "/dashboard/submissions", icon: Mail, show: isAdmin },
+    { label: "Categories", href: "/dashboard/categories", icon: FolderKanban, show: isEditorial },
+    { label: "Tags", href: "/dashboard/tags", icon: Tags, show: isEditorial },
+    { label: "Submissions", href: "/dashboard/submissions", icon: Mail, show: isEditorial },
+    { label: "FAQs", href: "/dashboard/faqs", icon: HelpCircle, show: isAdmin },
+    { label: "Push Alerts", href: "/dashboard/notifications", icon: Bell, show: isEditorial },
     { label: "Users", href: "/dashboard/users", icon: Users, show: isAdmin },
   ];
 

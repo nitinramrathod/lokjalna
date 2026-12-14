@@ -5,13 +5,55 @@ import { ChevronRight, Newspaper } from "lucide-react";
 import Container from "@/components/ui/Container";
 import Badge from "@/components/ui/Badge";
 import NewsCard, { getArticleUrl } from "@/components/news/NewsCard";
+import NewsListFilters from "@/ui/news-list/NewsListFilters";
 import SEOJsonLd from "@/utils/helper/SEOJsonLd";
 import { getNews } from "@/utils/services/news.services";
+import { getDistricts } from "@/utils/services/location.services";
+import { BASE_URL_V1 } from "@/utils/services/dashboard.services";
 import { formatDateToReadable } from "@/utils/helper/dateFormater";
 
 const FALLBACK_IMG = "/images/placeholders/card-placeholder.png";
 
-function getCategoryMeta(listSlug, authorName) {
+async function fetchCategoriesList() {
+  try {
+    const res = await fetch(`${BASE_URL_V1}/category`, { cache: "no-store" });
+    if (!res.ok) return [];
+    const json = await res.json();
+    return json?.data || [];
+  } catch {
+    return [];
+  }
+}
+
+function getCategoryMeta(listSlug, { authorName, districtName, categoryName }) {
+  if (listSlug === "latest") {
+    return {
+      title: "Latest News",
+      description: "Real-time headlines and breaking stories as they happen.",
+    };
+  }
+  if (listSlug === "districts") {
+    return {
+      title: districtName ? `${districtName} District News` : "District & Regional News",
+      description: districtName
+        ? `Verified news, civic updates, and reports from ${districtName} district.`
+        : "Explore local and regional reporting across districts and talukas.",
+    };
+  }
+  if (listSlug === "category") {
+    return {
+      title: categoryName || "News by Category",
+      description: categoryName
+        ? `Latest stories and analysis in ${categoryName}.`
+        : "Browse curated editorial desks and news categories.",
+    };
+  }
+  if (listSlug === "articles") {
+    return {
+      title: "Articles & Opinion",
+      description: "In-depth features, editorials, and expert commentary.",
+    };
+  }
   if (listSlug === "local-news") {
     return {
       title: "Local News",
@@ -43,11 +85,13 @@ function getCategoryMeta(listSlug, authorName) {
 
 export async function generateMetadata({ params, searchParams }) {
   const { list_slug } = await params;
-  const { name } = await searchParams;
-  const meta = getCategoryMeta(list_slug, name);
-  const canonical = `https://jalnalokjyot.vercel.app/news/${encodeURIComponent(
-    list_slug
-  )}`;
+  const { name, districtName, categoryName } = await searchParams;
+  const meta = getCategoryMeta(list_slug, {
+    authorName: name,
+    districtName,
+    categoryName,
+  });
+  const canonical = `https://jalnalokjyot.vercel.app/news/${encodeURIComponent(list_slug)}`;
 
   return {
     title: meta.title,
@@ -64,22 +108,61 @@ export async function generateMetadata({ params, searchParams }) {
 
 export default async function NewsList({ params, searchParams }) {
   const { list_slug } = await params;
-  const { author_id, name } = await searchParams;
+  const {
+    author_id,
+    name,
+    districtId,
+    districtName,
+    categoryId,
+    categoryName,
+    sort = "latest",
+  } = await searchParams;
+
+  const [districts, categories] = await Promise.all([
+    getDistricts().catch(() => []),
+    fetchCategoriesList(),
+  ]);
+
+  const queryParams = { limit: 24, sort };
+
+  if (author_id) {
+    queryParams.publisher = author_id;
+  } else if (list_slug === "districts" && districtId) {
+    queryParams.district = districtId;
+  } else if (list_slug === "category" && categoryId) {
+    queryParams.category = categoryId;
+  } else if (list_slug === "articles") {
+    queryParams.type = "article";
+  } else if (list_slug === "local-news") {
+    queryParams.location = "Jalna";
+  } else if (!["latest", "world-news", "districts", "category"].includes(list_slug)) {
+    const normalizedSlug = decodeURIComponent(list_slug).toLowerCase().replace(/-/g, " ");
+    const matchedCat = categories.find(
+      (c) => c.name?.toLowerCase() === normalizedSlug
+    );
+    if (matchedCat) {
+      queryParams.category = matchedCat._id;
+    } else {
+      queryParams.name = normalizedSlug;
+    }
+  }
 
   let articles = [];
   try {
-    const res = await getNews(author_id ? { publisher: author_id } : {});
+    const res = await getNews(queryParams);
     articles = res?.data || [];
   } catch (error) {
-    console.error("Failed to fetch category news:", error);
+    console.error("Failed to fetch news list:", error);
   }
 
-  const meta = getCategoryMeta(list_slug, name);
+  const meta = getCategoryMeta(list_slug, {
+    authorName: name,
+    districtName,
+    categoryName,
+  });
   const leadStory = articles[0];
   const restStories = articles.slice(1);
-  const canonical = `https://jalnalokjyot.vercel.app/news/${encodeURIComponent(
-    list_slug
-  )}`;
+  const canonical = `https://jalnalokjyot.vercel.app/news/${encodeURIComponent(list_slug)}`;
 
   return (
     <>
@@ -96,7 +179,7 @@ export default async function NewsList({ params, searchParams }) {
             <span className="text-ink-secondary">{meta.title}</span>
           </nav>
 
-          <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+          <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end mb-6">
             <div>
               <h1 className="font-serif text-3xl font-bold tracking-tight text-ink sm:text-4xl">
                 {meta.title}
@@ -109,6 +192,15 @@ export default async function NewsList({ params, searchParams }) {
               {articles.length} {articles.length === 1 ? "Story" : "Stories"}
             </Badge>
           </div>
+
+          <NewsListFilters
+            listSlug={list_slug}
+            districts={districts}
+            categories={categories}
+            selectedDistrictId={districtId || ""}
+            selectedCategoryId={categoryId || ""}
+            sort={sort}
+          />
         </Container>
       </section>
 
@@ -121,7 +213,7 @@ export default async function NewsList({ params, searchParams }) {
                 No stories found
               </h2>
               <p className="mt-2 text-sm text-ink-muted">
-                There are currently no published stories in this section.
+                There are currently no published stories matching this filter.
               </p>
               <Link
                 href="/"
@@ -132,7 +224,6 @@ export default async function NewsList({ params, searchParams }) {
             </div>
           ) : (
             <div className="space-y-10">
-              {/* Featured Category Lead Story */}
               {leadStory && (
                 <article className="group grid grid-cols-1 overflow-hidden rounded-xl border border-rule bg-paper-card shadow-editorial lg:grid-cols-12">
                   <Link
@@ -179,7 +270,6 @@ export default async function NewsList({ params, searchParams }) {
                 </article>
               )}
 
-              {/* Remaining Stories Grid */}
               {restStories.length > 0 && (
                 <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
                   {restStories.map((item, idx) => (

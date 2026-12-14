@@ -1,9 +1,9 @@
 import React from "react";
 import Container from "@/components/ui/Container";
-import SliderSection from "@/ui/home/SliderSection";
+import RelatedArticlesSection from "@/ui/news-detail/RelatedArticlesSection";
 import Landing from "@/ui/news-detail/Landing";
 import SEOJsonLd from "@/utils/helper/SEOJsonLd";
-import { getNews } from "@/utils/services/news.services";
+import { getRelatedNews } from "@/utils/services/news.services";
 import { getNewsDetail } from "@/utils/services/services";
 
 export const generateMetadata = async ({ params }) => {
@@ -67,10 +67,8 @@ export default async function NewsDetail({ params }) {
   }
 
   try {
-    const relatedRes = await getNews();
-    relatedList = (relatedRes?.data || [])
-      .filter((item) => item?._id !== detail_slug)
-      .slice(0, 4);
+    const relatedRes = await getRelatedNews(detail_slug, 6);
+    relatedList = (relatedRes?.data || []).filter((item) => item?._id !== detail_slug);
   } catch (error) {
     console.error("Failed to fetch related news:", error);
   }
@@ -85,15 +83,7 @@ export default async function NewsDetail({ params }) {
         <Landing data={data} listSlug={list_slug} />
       </Container>
 
-      {relatedList.length > 0 && (
-        <div className="border-t border-rule bg-paper-card">
-          <SliderSection
-            data={relatedList}
-            section_name="Related News"
-            subtitle="Continue reading more stories from जालना लोकज्योत"
-          />
-        </div>
-      )}
+      {relatedList.length > 0 && <RelatedArticlesSection items={relatedList} />}
 
       {data && (
         <>

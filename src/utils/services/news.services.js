@@ -116,10 +116,33 @@ async function deleteNews(id) {
   return response.json();
 }
 
+async function getRelatedNews(id, limit = 6) {
+  try {
+    const response = await fetch(`${BASE_URL_V1}/news/${id}/related?limit=${limit}`, {
+      method: "GET",
+      cache: "no-store",
+    });
+    if (!response.ok) return { data: [] };
+    return response.json();
+  } catch {
+    return { data: [] };
+  }
+}
+
+async function trackNewsView(id) {
+  try {
+    await fetch(`${BASE_URL_V1}/news/${id}/view`, { method: "POST" });
+  } catch {
+    // Non-blocking analytics call
+  }
+}
+
 export {
   getNews,
   postNews,
   getSingleNews,
+  getRelatedNews,
+  trackNewsView,
   updateNews,
   deleteNews,
   adminGetNews,

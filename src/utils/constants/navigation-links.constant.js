@@ -1,11 +1,17 @@
-export const navigationLinks = [
-    { name: "Home", href: "/" },
-    { name: "Local News", href: "/news/local-news" },
-    { name: "World News", href: "/news/world-news" },
-    { name: "About Us", href: "/about-us" },
-    { name: "Our Writers", href: "/our-writers" },
-    { name: "Contact Us", href: "/contact-us" },
-    // { name: "Dashboard", href: "/dashboard/news" }  
-  ];
+export const primaryNewsLinks = [
+  { name: "Home", href: "/" },
+  { name: "Latest", href: "/news/latest" },
+  { name: "Local News", href: "/news/local-news" },
+  { name: "Articles", href: "/news/articles" },
+];
 
-  export default navigationLinks;
+export const secondaryInfoLinks = [
+  { name: "Our Writers", href: "/our-writers" },
+  { name: "About Us", href: "/about-us" },
+  { name: "FAQ", href: "/faq" },
+  { name: "Contact Us", href: "/contact-us" },
+];
+
+export const navigationLinks = [...primaryNewsLinks, ...secondaryInfoLinks];
+
+export default navigationLinks;

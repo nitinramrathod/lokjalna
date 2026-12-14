@@ -1,8 +1,13 @@
 import React from "react";
-import CardsSection from "@/ui/home/CardsSection";
 import Landing from "@/ui/home/Landing";
 import LandingNavigation from "@/ui/home/LandingNavigation";
 import BreakingTicker from "@/ui/home/BreakingTicker";
+import PopularNewsSection from "@/ui/home/PopularNewsSection";
+import RegionalNewsExplorer from "@/ui/home/RegionalNewsExplorer";
+import CategoryShowcaseSection from "@/ui/home/CategoryShowcaseSection";
+import PostNewsBanner from "@/ui/home/PostNewsBanner";
+import AdSlot from "@/ui/home/AdSlot";
+import NewsletterBanner from "@/ui/home/NewsletterBanner";
 import SEOJsonLd from "@/utils/helper/SEOJsonLd";
 import { getNews } from "@/utils/services/news.services";
 
@@ -10,56 +15,61 @@ export const revalidate = 60;
 
 export default async function Home() {
   let newsList = [];
+  let popularList = [];
+
   try {
-    const res = await getNews({}, { next: { revalidate: 60 } });
-    newsList = res?.data || [];
+    const [latestRes, popularRes] = await Promise.all([
+      getNews({ limit: 30 }, { next: { revalidate: 60 } }),
+      getNews({ sort: "popular", limit: 6 }, { next: { revalidate: 60 } }).catch(() => ({
+        data: [],
+      })),
+    ]);
+    newsList = latestRes?.data || [];
+    popularList = popularRes?.data?.length ? popularRes.data : newsList.slice(0, 5);
   } catch (error) {
     console.error("Failed to fetch homepage news:", error);
   }
 
-  const breaking = newsList[0];
-  const trending = newsList.slice(1, 5);
-  const topStories = newsList.slice(5, 9);
-  const localNews = newsList.slice(9, 13);
-  const moreStories = newsList.slice(13, 17);
+  const breakingItems = newsList.filter((item) => item.isBreaking);
+  const tickerItems = breakingItems.length > 0 ? breakingItems : newsList.slice(0, 8);
+
+  const heroFeatured = newsList.find((item) => item.isFeatured) || newsList[0];
+  const trending = newsList
+    .filter((item) => item._id !== heroFeatured?._id)
+    .slice(0, 4);
+
+  const latestFeed = newsList.slice(0, 6);
+  const regionalInitial = newsList.slice(0, 6);
+
+  // Group articles by their existing categories (up to 6 categories)
+  const categoryMap = new Map();
+  for (const item of newsList) {
+    if (!item.category?._id && !item.category?.name) continue;
+    const key = item.category._id || item.category.name;
+    if (!categoryMap.has(key)) {
+      categoryMap.set(key, { category: item.category, items: [] });
+    }
+    categoryMap.get(key).items.push(item);
+  }
+  const categoryGroups = Array.from(categoryMap.values()).slice(0, 6);
 
   return (
     <>
-      <BreakingTicker items={newsList.slice(0, 8)} />
+      <BreakingTicker items={tickerItems} />
       <LandingNavigation />
-      <Landing data={breaking} trending={trending} />
+      <Landing data={heroFeatured} trending={trending} />
 
-      {topStories.length > 0 && (
-        <div className="border-t border-rule bg-paper-card">
-          <CardsSection
-            data={topStories}
-            section_name="Top Stories"
-            subtitle="Important developments shaping Maharashtra and beyond"
-            href="/news/world-news"
-          />
-        </div>
-      )}
+      <AdSlot label="Top Editorial Banner" />
 
-      {localNews.length > 0 && (
-        <div className="border-t border-rule bg-paper">
-          <CardsSection
-            data={localNews}
-            section_name="Local News"
-            subtitle="Ground reports from Jalna district and surrounding talukas"
-            href="/news/local-news"
-          />
-        </div>
-      )}
+      <PopularNewsSection latest={latestFeed} popular={popularList} />
 
-      {moreStories.length > 0 && (
-        <div className="border-t border-rule bg-paper-card">
-          <CardsSection
-            data={moreStories}
-            section_name="Featured &amp; Sports"
-            subtitle="In-depth features, sports, and community stories"
-          />
-        </div>
-      )}
+      <RegionalNewsExplorer initialItems={regionalInitial} />
+
+      <CategoryShowcaseSection categoryGroups={categoryGroups} />
+
+      <PostNewsBanner />
+
+      <NewsletterBanner />
 
       {newsList.length === 0 && (
         <div className="mx-auto max-w-2xl px-4 py-20 text-center">

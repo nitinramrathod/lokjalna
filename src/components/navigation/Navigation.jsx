@@ -12,12 +12,20 @@ import {
   LayoutDashboard,
   Calendar,
   ArrowRight,
+  ChevronDown,
+  MapPin,
+  Layers,
 } from "lucide-react";
 import Container from "@/components/ui/Container";
 import ThemeToggle from "@/components/theme/ThemeToggle";
-import navigationLinks from "@/utils/constants/navigation-links.constant";
+import navigationLinks, {
+  primaryNewsLinks,
+  secondaryInfoLinks,
+} from "@/utils/constants/navigation-links.constant";
 import { getUser } from "@/utils/helper/localStorage";
 import { formatDateWithDay } from "@/utils/helper/dateFormater";
+import { getDistricts } from "@/utils/services/location.services";
+import { fetchCategories } from "@/utils/services/dashboard.services";
 import logo from "@/assets/images/full-logo.svg";
 import logoWhite from "@/assets/images/full-logo-white.svg";
 import shortLogo from "@/assets/images/short-logo.svg";
@@ -27,6 +35,9 @@ export default function Navigation() {
   const [isCompact, setIsCompact] = useState(false);
   const [user, setUser] = useState(null);
   const [todayLabel, setTodayLabel] = useState("");
+  const [districts, setDistricts] = useState([]);
+  const [categories, setCategories] = useState([]);
+  const [openMenu, setOpenMenu] = useState(null); // 'districts' | 'categories' | null
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
@@ -37,6 +48,10 @@ export default function Navigation() {
 
   useEffect(() => {
     setTodayLabel(formatDateWithDay(new Date()));
+    getDistricts().then((list) => setDistricts((list || []).slice(0, 12))).catch(() => {});
+    fetchCategories()
+      .then((res) => setCategories((res?.data?.data || []).slice(0, 12)))
+      .catch(() => {});
   }, []);
 
   useEffect(() => {
@@ -135,21 +150,39 @@ export default function Navigation() {
                 </Link>
                 <span className="h-3 w-px bg-rule" aria-hidden="true" />
                 {user?.initial ? (
-                  <Link
-                    href="/dashboard"
-                    className="inline-flex items-center gap-1.5 font-semibold text-brand hover:underline"
-                  >
-                    <LayoutDashboard className="h-3.5 w-3.5" aria-hidden="true" />
-                    CMS Dashboard
-                  </Link>
+                  ["admin", "editor", "writer", "publisher"].includes(user.role) ? (
+                    <Link
+                      href="/dashboard"
+                      className="inline-flex items-center gap-1.5 font-semibold text-brand hover:underline"
+                    >
+                      <LayoutDashboard className="h-3.5 w-3.5" aria-hidden="true" />
+                      CMS Dashboard
+                    </Link>
+                  ) : (
+                    <Link
+                      href="/profile"
+                      className="inline-flex items-center gap-1.5 font-semibold text-brand hover:underline"
+                    >
+                      <User className="h-3.5 w-3.5" aria-hidden="true" />
+                      {user.name?.split(" ")[0] || "My Profile"}
+                    </Link>
+                  )
                 ) : (
-                  <Link
-                    href="/login"
-                    className="inline-flex items-center gap-1 font-medium text-ink-secondary transition-colors hover:text-brand"
-                  >
-                    <User className="h-3.5 w-3.5" aria-hidden="true" />
-                    Staff Login
-                  </Link>
+                  <div className="flex items-center gap-2.5">
+                    <Link
+                      href="/login"
+                      className="inline-flex items-center gap-1 font-medium text-ink-secondary transition-colors hover:text-brand"
+                    >
+                      <User className="h-3.5 w-3.5" aria-hidden="true" />
+                      Sign In
+                    </Link>
+                    <Link
+                      href="/signup"
+                      className="font-semibold text-brand hover:underline"
+                    >
+                      Sign Up
+                    </Link>
+                  </div>
                 )}
               </div>
             </Container>
@@ -215,8 +248,16 @@ export default function Navigation() {
 
           {user?.initial ? (
             <Link
-              href="/dashboard"
-              title="Go to Dashboard"
+              href={
+                ["admin", "editor", "writer", "publisher"].includes(user.role)
+                  ? "/dashboard"
+                  : "/profile"
+              }
+              title={
+                ["admin", "editor", "writer", "publisher"].includes(user.role)
+                  ? "Go to CMS Dashboard"
+                  : "Go to My Profile"
+              }
               className="flex h-9 w-9 items-center justify-center overflow-hidden rounded-full border border-rule bg-brand text-sm font-bold text-white transition-transform hover:scale-105"
             >
               {user?.image ? (
@@ -263,8 +304,8 @@ export default function Navigation() {
           collapseTop ? "border-t-0" : "border-t border-rule/80"
         }`}
       >
-        <Container className="flex h-full items-center justify-between gap-2 overflow-x-auto">
-          <div className="flex items-center gap-1">
+        <Container className="flex h-full items-center justify-between gap-2 overflow-visible">
+          <div className="flex items-center gap-0.5">
             <Link
               href="/"
               aria-label="जालना लोकज्योत Home"
@@ -274,7 +315,7 @@ export default function Navigation() {
             >
               <Image src={shortLogo} alt="जालना लोकज्योत" className="h-7 w-auto" />
             </Link>
-            {navigationLinks.map((link) => {
+            {primaryNewsLinks.map((link) => {
               const isActive =
                 link.href === "/"
                   ? pathname === "/"
@@ -284,7 +325,7 @@ export default function Navigation() {
                 <Link
                   key={link.href}
                   href={link.href}
-                  className={`relative whitespace-nowrap px-3.5 py-2.5 text-sm font-semibold transition-colors ${
+                  className={`relative whitespace-nowrap px-3 py-2.5 text-sm font-semibold transition-colors ${
                     isActive
                       ? "text-brand"
                       : "text-ink-secondary hover:text-ink"
@@ -294,23 +335,151 @@ export default function Navigation() {
                   {isActive && (
                     <span
                       aria-hidden="true"
-                      className="absolute inset-x-3.5 bottom-0 h-0.5 rounded-full bg-brand"
+                      className="absolute inset-x-3 bottom-0 h-0.5 rounded-full bg-brand"
                     />
                   )}
                 </Link>
               );
             })}
+
+            {/* Districts Dropdown */}
+            <div
+              className="relative"
+              onMouseEnter={() => setOpenMenu("districts")}
+              onMouseLeave={() => setOpenMenu(null)}
+            >
+              <Link
+                href="/news/districts"
+                className={`inline-flex items-center gap-1 whitespace-nowrap px-3 py-2.5 text-sm font-semibold transition-colors ${
+                  pathname.startsWith("/news/districts")
+                    ? "text-brand"
+                    : "text-ink-secondary hover:text-ink"
+                }`}
+              >
+                <MapPin className="h-3.5 w-3.5 text-brand" aria-hidden="true" />
+                Districts
+                <ChevronDown className="h-3.5 w-3.5 opacity-70" aria-hidden="true" />
+              </Link>
+              {openMenu === "districts" && (
+                <div className="absolute left-0 top-full z-50 w-64 rounded-xl border border-rule bg-paper-card p-2 shadow-editorial-md">
+                  <Link
+                    href="/news/districts"
+                    onClick={() => setOpenMenu(null)}
+                    className="block rounded-lg px-3 py-2 text-xs font-bold uppercase tracking-wider text-brand hover:bg-paper-subtle"
+                  >
+                    All Districts &amp; Regions &rarr;
+                  </Link>
+                  <div className="my-1 border-t border-rule/70" />
+                  <div className="grid grid-cols-1 max-h-64 overflow-y-auto">
+                    {districts.length > 0 ? (
+                      districts.map((dist) => (
+                        <Link
+                          key={dist._id}
+                          href={`/news/districts?districtId=${dist._id}&districtName=${encodeURIComponent(
+                            dist.name
+                          )}`}
+                          onClick={() => setOpenMenu(null)}
+                          className="rounded-lg px-3 py-1.5 text-sm text-ink-secondary hover:bg-paper-subtle hover:text-ink"
+                        >
+                          {dist.name}
+                        </Link>
+                      ))
+                    ) : (
+                      <span className="px-3 py-2 text-xs text-ink-muted">
+                        Browse regional news
+                      </span>
+                    )}
+                  </div>
+                </div>
+              )}
+            </div>
+
+            {/* Categories Dropdown */}
+            <div
+              className="relative"
+              onMouseEnter={() => setOpenMenu("categories")}
+              onMouseLeave={() => setOpenMenu(null)}
+            >
+              <Link
+                href="/news/category"
+                className={`inline-flex items-center gap-1 whitespace-nowrap px-3 py-2.5 text-sm font-semibold transition-colors ${
+                  pathname.startsWith("/news/category")
+                    ? "text-brand"
+                    : "text-ink-secondary hover:text-ink"
+                }`}
+              >
+                <Layers className="h-3.5 w-3.5 text-brand" aria-hidden="true" />
+                Categories
+                <ChevronDown className="h-3.5 w-3.5 opacity-70" aria-hidden="true" />
+              </Link>
+              {openMenu === "categories" && (
+                <div className="absolute left-0 top-full z-50 w-56 rounded-xl border border-rule bg-paper-card p-2 shadow-editorial-md">
+                  <Link
+                    href="/news/category"
+                    onClick={() => setOpenMenu(null)}
+                    className="block rounded-lg px-3 py-2 text-xs font-bold uppercase tracking-wider text-brand hover:bg-paper-subtle"
+                  >
+                    All Categories &rarr;
+                  </Link>
+                  <div className="my-1 border-t border-rule/70" />
+                  <div className="grid grid-cols-1 max-h-64 overflow-y-auto">
+                    {categories.length > 0 ? (
+                      categories.map((cat) => (
+                        <Link
+                          key={cat._id}
+                          href={`/news/category?categoryId=${cat._id}&categoryName=${encodeURIComponent(
+                            cat.name
+                          )}`}
+                          onClick={() => setOpenMenu(null)}
+                          className="rounded-lg px-3 py-1.5 text-sm text-ink-secondary hover:bg-paper-subtle hover:text-ink"
+                        >
+                          {cat.name}
+                        </Link>
+                      ))
+                    ) : (
+                      <span className="px-3 py-2 text-xs text-ink-muted">
+                        Browse by topic
+                      </span>
+                    )}
+                  </div>
+                </div>
+              )}
+            </div>
           </div>
 
-          <Link
-            href="/search"
-            aria-label="Search news"
-            className={`inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-ink-muted transition-all duration-300 hover:bg-paper-subtle hover:text-brand ${
-              collapseTop ? "opacity-100 scale-100" : "opacity-0 scale-90 pointer-events-none"
-            }`}
-          >
-            <Search className="h-4 w-4" />
-          </Link>
+          <div className="ml-auto flex items-center gap-0.5">
+            {secondaryInfoLinks.map((link) => {
+              const isActive = pathname.startsWith(link.href);
+              return (
+                <Link
+                  key={link.href}
+                  href={link.href}
+                  className={`relative whitespace-nowrap px-2.5 py-2.5 text-xs font-semibold transition-colors ${
+                    isActive
+                      ? "text-brand"
+                      : "text-ink-muted hover:text-ink"
+                  }`}
+                >
+                  {link.name}
+                  {isActive && (
+                    <span
+                      aria-hidden="true"
+                      className="absolute inset-x-2.5 bottom-0 h-0.5 rounded-full bg-brand"
+                    />
+                  )}
+                </Link>
+              );
+            })}
+            <Link
+              href="/search"
+              aria-label="Search news"
+              className={`ml-1 inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-ink-muted transition-all duration-300 hover:bg-paper-subtle hover:text-brand ${
+                collapseTop ? "opacity-100 scale-100" : "opacity-0 scale-90 pointer-events-none"
+              }`}
+            >
+              <Search className="h-4 w-4" />
+            </Link>
+          </div>
         </Container>
       </nav>
 
