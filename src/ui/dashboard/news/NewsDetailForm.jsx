@@ -518,7 +518,7 @@ export default function NewsDetailForm({ defaultData = null }) {
                         : "text-ink-muted"
                     }`}
                   />
-                  Feature on Homepage Hero
+                  Feature in Homepage Hero Slider (Max 10)
                 </span>
                 <span
                   aria-hidden="true"
