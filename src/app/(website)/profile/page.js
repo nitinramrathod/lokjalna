@@ -22,6 +22,7 @@ import {
 } from "lucide-react";
 import Container from "@/components/ui/Container";
 import AvatarUploadModal from "@/components/profile/AvatarUploadModal";
+import ProfileSkeleton from "@/components/profile/ProfileSkeleton";
 import SignOutModal from "@/components/auth/SignOutModal";
 import {
   getBookmarks,
@@ -319,14 +320,7 @@ export default function ReaderProfilePage() {
   };
 
   if (loading) {
-    return (
-      <Container className="py-20">
-        <div className="flex items-center justify-center gap-2 text-ink-muted">
-          <Loader2 className="w-5 h-5 animate-spin text-brand" />
-          Loading your reader dashboard...
-        </div>
-      </Container>
-    );
+    return <ProfileSkeleton />;
   }
 
   return (
