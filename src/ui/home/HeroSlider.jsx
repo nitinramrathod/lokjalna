@@ -1,5 +1,5 @@
 "use client";
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
@@ -18,20 +18,17 @@ import {
 } from "@/utils/helper/dateFormater";
 
 const FALLBACK_IMG = "/images/placeholders/card-placeholder.png";
-const AUTO_SCROLL_MS = 5000;
+const AUTO_SCROLL_MS = 7000;
 
 const slideVariants = {
   enter: (dir) => ({
-    x: dir > 0 ? 48 : -48,
-    opacity: 0,
+    x: dir > 0 ? "100%" : "-100%",
   }),
   center: {
-    x: 0,
-    opacity: 1,
+    x: "0%",
   },
   exit: (dir) => ({
-    x: dir > 0 ? -48 : 48,
-    opacity: 0,
+    x: dir > 0 ? "-100%" : "100%",
   }),
 };
 
@@ -40,6 +37,7 @@ export default function HeroSlider({ stories = [] }) {
   const [index, setIndex] = useState(0);
   const [direction, setDirection] = useState(1);
   const [paused, setPaused] = useState(false);
+  const [isDragging, setIsDragging] = useState(false);
   const shouldReduceMotion = useReducedMotion();
 
   const total = items.length;
@@ -48,6 +46,7 @@ export default function HeroSlider({ stories = [] }) {
     (nextIdx) => {
       if (total <= 1) return;
       const wrapped = ((nextIdx % total) + total) % total;
+      if (wrapped === index) return;
       setDirection(nextIdx > index ? 1 : -1);
       setIndex(wrapped);
     },
@@ -66,12 +65,6 @@ export default function HeroSlider({ stories = [] }) {
     setIndex((prev) => (prev - 1 + total) % total);
   }, [total]);
 
-  useEffect(() => {
-    if (total <= 1 || paused || shouldReduceMotion) return;
-    const timer = setInterval(goNext, AUTO_SCROLL_MS);
-    return () => clearInterval(timer);
-  }, [total, paused, shouldReduceMotion, goNext]);
-
   if (total === 0) return null;
 
   const current = items[index] || items[0];
@@ -80,7 +73,12 @@ export default function HeroSlider({ stories = [] }) {
     current?.long_description || current?.short_description
   );
 
+  const handleDragStart = () => {
+    setIsDragging(true);
+  };
+
   const handleDragEnd = (_event, info) => {
+    setIsDragging(false);
     if (total <= 1) return;
     if (info.offset.x < -50 || info.velocity.x < -300) {
       goNext();
@@ -139,23 +137,24 @@ export default function HeroSlider({ stories = [] }) {
 
       {/* Animated Slide Viewport */}
       <div className="relative overflow-hidden">
-        <AnimatePresence mode="wait" custom={direction} initial={false}>
+        <AnimatePresence mode="popLayout" custom={direction} initial={false}>
           <motion.article
             key={current?._id || index}
             custom={direction}
             variants={shouldReduceMotion ? undefined : slideVariants}
-            initial={shouldReduceMotion ? { opacity: 0 } : "enter"}
-            animate={shouldReduceMotion ? { opacity: 1 } : "center"}
-            exit={shouldReduceMotion ? { opacity: 0 } : "exit"}
+            initial={shouldReduceMotion ? false : "enter"}
+            animate="center"
+            exit={shouldReduceMotion ? undefined : "exit"}
             transition={{
-              duration: shouldReduceMotion ? 0 : 0.32,
+              duration: shouldReduceMotion ? 0 : 0.35,
               ease: [0.22, 1, 0.36, 1],
             }}
             drag={total > 1 && !shouldReduceMotion ? "x" : false}
             dragConstraints={{ left: 0, right: 0 }}
-            dragElastic={0.18}
+            dragElastic={0.2}
+            onDragStart={handleDragStart}
             onDragEnd={handleDragEnd}
-            className="group cursor-grab active:cursor-grabbing"
+            className="group w-full touch-pan-y cursor-grab active:cursor-grabbing"
           >
             <Link
               href={leadHref}
@@ -170,12 +169,15 @@ export default function HeroSlider({ stories = [] }) {
                 sizes="(max-width: 1024px) 100vw, 66vw"
                 className="object-cover transition-transform duration-500 group-hover:scale-[1.02]"
               />
-              {total > 1 && !paused && !shouldReduceMotion && (
+              {total > 1 && !paused && !isDragging && !shouldReduceMotion && (
                 <motion.span
                   key={`progress-${index}`}
                   initial={{ scaleX: 0 }}
                   animate={{ scaleX: 1 }}
                   transition={{ duration: AUTO_SCROLL_MS / 1000, ease: "linear" }}
+                  onAnimationComplete={() => {
+                    if (!paused && !isDragging) goNext();
+                  }}
                   style={{ transformOrigin: "left" }}
                   className="absolute inset-x-0 bottom-0 h-1 bg-brand/90"
                   aria-hidden="true"

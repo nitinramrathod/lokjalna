@@ -11,9 +11,14 @@ self.addEventListener("push", (event) => {
   const title = data.title || "Lokjyot News";
   const options = {
     body: data.body || "Tap to read the latest update.",
-    icon: data.icon || "/favicon.ico",
-    badge: data.badge || "/favicon.ico",
-    tag: data.type === "breaking" ? "lokjyot-breaking" : "lokjyot-news",
+    icon: data.icon || "/images/jalnalokjyot.png",
+    badge: data.badge || "/images/jalnalokjyot.png",
+    ...(data.image ? { image: data.image } : {}),
+    tag: data.newsId
+      ? `lokjyot-news-${data.newsId}`
+      : data.type === "breaking"
+      ? "lokjyot-breaking"
+      : "lokjyot-news",
     data: {
       url: data.url || "/",
     },
@@ -24,7 +29,8 @@ self.addEventListener("push", (event) => {
 
 self.addEventListener("notificationclick", (event) => {
   event.notification.close();
-  const targetUrl = event.notification?.data?.url || "/";
+  const rawUrl = event.notification?.data?.url || "/";
+  const targetUrl = new URL(rawUrl, self.location.origin).href;
 
   event.waitUntil(
     clients.matchAll({ type: "window", includeUncontrolled: true }).then((windowClients) => {
