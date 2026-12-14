@@ -109,10 +109,12 @@ export default function NewsDetailForm({ defaultData = null }) {
     formData.set("country", data?.country?.value || "India");
     formData.set("isBreaking", String(Boolean(data?.isBreaking)));
     formData.set("isFeatured", String(Boolean(data?.isFeatured)));
-    if (Array.isArray(data?.placements)) {
+    if (Array.isArray(data?.placements) && data.placements.length > 0) {
       data.placements.forEach((p, idx) => {
         formData.append(`placements[${idx}]`, p);
       });
+    } else {
+      formData.set("placements", "[]");
     }
 
     if (data?.state?.value) formData.set("state", data.state.value);
@@ -130,6 +132,8 @@ export default function NewsDetailForm({ defaultData = null }) {
           formData.append(`tags[${index}]`, tag.value);
         }
       });
+    } else {
+      formData.set("tags", "[]");
     }
 
     if (data?.category?.value) {
@@ -363,7 +367,7 @@ export default function NewsDetailForm({ defaultData = null }) {
               label="Tags"
               id="Tags"
               name="tags"
-              defaultValue={data?.tags}
+              value={data?.tags || []}
               onChange={(e) => handleDropdownChange(e, "tags")}
               options={dropdownOptions.tags}
               error={errors?.tags}

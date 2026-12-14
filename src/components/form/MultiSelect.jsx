@@ -24,6 +24,7 @@ export default function MultiSelect({
   error,
   placeholder,
   label,
+  value,
   defaultValue,
   options,
 }) {
@@ -41,7 +42,7 @@ export default function MultiSelect({
       <Select
         inputId={inputId}
         onChange={onChange}
-        defaultValue={defaultValue}
+        {...(value !== undefined ? { value } : { defaultValue })}
         isMulti
         options={options}
         styles={selectStyles}
