@@ -5,13 +5,41 @@ import RelatedArticlesSection from "@/ui/news-detail/RelatedArticlesSection";
 import Landing from "@/ui/news-detail/Landing";
 import SEOJsonLd from "@/utils/helper/SEOJsonLd";
 import { SITE_URL } from "@/utils/constants/jalna.constant";
-import { getRelatedNews } from "@/utils/services/news.services";
+import { transliterateSlug } from "@/utils/helper/slugify";
+import { getNews, getRelatedNews } from "@/utils/services/news.services";
 import { getNewsDetail } from "@/utils/services/services";
+
+async function resolveArticle(detailSlug) {
+  try {
+    const detailRes = await getNewsDetail(detailSlug);
+    if (detailRes?.data) return detailRes.data;
+  } catch {
+    // Fall through to slug scan fallback
+  }
+  try {
+    const listRes = await getNews({ limit: 60 }, { cache: "no-store" });
+    const items = listRes?.data || [];
+    const normalized = decodeURIComponent(detailSlug || "").toLowerCase().trim();
+    const matched = items.find(
+      (item) =>
+        item?._id === normalized ||
+        item?.slug === normalized ||
+        transliterateSlug(item?.name) === normalized
+    );
+    if (matched?._id) {
+      const byId = await getNewsDetail(matched._id).catch(() => null);
+      return byId?.data || matched;
+    }
+  } catch {
+    // ignore
+  }
+  return null;
+}
 
 export const generateMetadata = async ({ params }) => {
   const { list_slug, detail_slug } = await params;
   try {
-    const { data } = await getNewsDetail(detail_slug);
+    const data = await resolveArticle(detail_slug);
     if (!data) return { title: "Article Not Found" };
     const canonical = `${SITE_URL}/news/${encodeURIComponent(
       list_slug
@@ -69,8 +97,7 @@ export default async function NewsDetail({ params }) {
   let relatedList = [];
 
   try {
-    const detailRes = await getNewsDetail(detail_slug);
-    data = detailRes?.data || null;
+    data = await resolveArticle(detail_slug);
   } catch (error) {
     console.error("Failed to fetch article detail:", error);
   }
