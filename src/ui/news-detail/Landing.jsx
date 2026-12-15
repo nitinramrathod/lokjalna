@@ -7,10 +7,20 @@ import ArticleEngagementBar from "@/components/news/ArticleEngagementBar";
 import ArticleViewTracker from "./ArticleViewTracker";
 import ShareBar from "./ShareBar";
 import ReadAloudButton from "./ReadAloudButton";
+import ArticleBodyReader from "./ArticleBodyReader";
+import ReportCorrectionModal from "./ReportCorrectionModal";
+import { sanitizeArticleHtml } from "@/utils/helper/sanitizeHtml";
+import { SITE_URL } from "@/utils/constants/jalna.constant";
 import {
   formatDateWithDay,
   calculateReadingTime,
 } from "@/utils/helper/dateFormater";
+
+const CONTENT_LABELS = {
+  opinion: { text: "Opinion / Editorial" },
+  press_release: { text: "Press Release" },
+  sponsored: { text: "Sponsored" },
+};
 
 const FALLBACK_IMG = "/images/placeholders/card-placeholder.png";
 
@@ -43,9 +53,11 @@ export default function Landing({ data, listSlug = "local-news" }) {
         data.publisher.name || ""
       )}`
     : null;
-  const canonicalUrl = `https://jalnalokjyot.vercel.app/news/${encodeURIComponent(
+  const canonicalUrl = `${SITE_URL}/news/${encodeURIComponent(
     listSlug
   )}/${encodeURIComponent(data?.slug || data?._id)}`;
+  const sanitizedHtml = sanitizeArticleHtml(data?.long_description || "");
+  const labelMeta = CONTENT_LABELS[data?.contentLabel];
 
   return (
     <article className="mx-auto max-w-4xl py-8 sm:py-10">
@@ -75,6 +87,7 @@ export default function Landing({ data, listSlug = "local-news" }) {
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-3">
           <Badge tone="brand">{categoryName}</Badge>
+          {labelMeta && <Badge tone="neutral">{labelMeta.text}</Badge>}
           {(data?.subDistrict?.name || data?.district?.name || data?.location) && (
             <span className="inline-flex items-center gap-1 text-xs font-semibold text-ink-secondary">
               <MapPin className="h-3.5 w-3.5 text-brand" aria-hidden="true" />
@@ -131,6 +144,11 @@ export default function Landing({ data, listSlug = "local-news" }) {
               {formatDateWithDay(data?.publish_date)}
             </time>
           </span>
+          {data?.updatedAt && data?.updatedAt !== data?.publish_date && (
+            <span className="text-[11px] text-ink-muted">
+              (Updated: {formatDateWithDay(data.updatedAt)})
+            </span>
+          )}
           <span className="inline-flex items-center gap-1.5">
             <Clock className="h-3.5 w-3.5 text-ink-faint" aria-hidden="true" />
             {readMins} min read
@@ -152,20 +170,31 @@ export default function Landing({ data, listSlug = "local-news" }) {
             className="object-cover"
           />
         </div>
-        {data?.name && (
-          <figcaption className="mt-2.5 text-xs text-ink-muted">
-            {data.name}
-            {data?.location ? ` — ${data.location}` : ""}
+        {(data?.name || data?.photoCredit) && (
+          <figcaption className="mt-2.5 flex flex-wrap items-center justify-between gap-2 text-xs text-ink-muted">
+            <span>
+              {data?.name}
+              {data?.location ? ` — ${data.location}` : ""}
+            </span>
+            {data?.photoCredit && <span>Photo Credit: {data.photoCredit}</span>}
           </figcaption>
         )}
       </figure>
 
       {/* Article Body */}
       <div className="mx-auto max-w-[68ch]">
-        <div
-          className="editorial-prose"
-          dangerouslySetInnerHTML={{ __html: data?.long_description || "" }}
+        <ArticleBodyReader
+          sanitizedHtml={sanitizedHtml}
+          sourceInfo={data?.sourceInfo}
         />
+
+        {/* Correction & Feedback */}
+        <div className="mt-8 flex flex-wrap items-center justify-between gap-4 border-t border-rule pt-6">
+          <p className="text-xs text-ink-muted">
+            Notice a factual error or missing attribution? Let our editorial desk know.
+          </p>
+          <ReportCorrectionModal newsId={data?._id} articleTitle={data?.name} />
+        </div>
 
         {/* Tags */}
         {data?.tags?.length > 0 && (

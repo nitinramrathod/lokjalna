@@ -1,8 +1,10 @@
 import React from "react";
+import { notFound } from "next/navigation";
 import Container from "@/components/ui/Container";
 import RelatedArticlesSection from "@/ui/news-detail/RelatedArticlesSection";
 import Landing from "@/ui/news-detail/Landing";
 import SEOJsonLd from "@/utils/helper/SEOJsonLd";
+import { SITE_URL } from "@/utils/constants/jalna.constant";
 import { getRelatedNews } from "@/utils/services/news.services";
 import { getNewsDetail } from "@/utils/services/services";
 
@@ -10,21 +12,28 @@ export const generateMetadata = async ({ params }) => {
   const { list_slug, detail_slug } = await params;
   try {
     const { data } = await getNewsDetail(detail_slug);
-    const canonical = `https://jalnalokjyot.vercel.app/news/${encodeURIComponent(
+    if (!data) return { title: "Article Not Found" };
+    const canonical = `${SITE_URL}/news/${encodeURIComponent(
       list_slug
-    )}/${detail_slug}`;
+    )}/${encodeURIComponent(data?.slug || detail_slug)}`;
+    const title = data?.seoTitle || data?.name || "Article";
+    const description = data?.seoDescription || data?.short_description || "";
 
     return {
-      title: data?.name || "Article",
-      description: data?.short_description || "",
+      title,
+      description,
       alternates: {
         canonical,
+        languages: {
+          "mr-IN": canonical,
+          "en-IN": canonical,
+        },
       },
       openGraph: {
         type: "article",
         url: canonical,
-        title: data?.name,
-        description: data?.short_description,
+        title,
+        description,
         publishedTime: data?.publish_date,
         modifiedTime: data?.updatedAt || data?.publish_date,
         images: data?.image
@@ -66,6 +75,10 @@ export default async function NewsDetail({ params }) {
     console.error("Failed to fetch article detail:", error);
   }
 
+  if (!data) {
+    notFound();
+  }
+
   try {
     const relatedRes = await getRelatedNews(detail_slug, 6);
     relatedList = (relatedRes?.data || []).filter(
@@ -75,7 +88,7 @@ export default async function NewsDetail({ params }) {
     console.error("Failed to fetch related news:", error);
   }
 
-  const canonical = `https://jalnalokjyot.vercel.app/news/${encodeURIComponent(
+  const canonical = `${SITE_URL}/news/${encodeURIComponent(
     list_slug
   )}/${encodeURIComponent(data?.slug || detail_slug)}`;
 
@@ -110,7 +123,7 @@ export default async function NewsDetail({ params }) {
                 name: "जालना लोकज्योत (Jalna Lokjyot)",
                 logo: {
                   "@type": "ImageObject",
-                  url: "https://jalnalokjyot.vercel.app/images/jalna-lokjyot.png",
+                  url: `${SITE_URL}/images/jalna-lokjyot.png`,
                 },
               },
             }}
@@ -123,13 +136,13 @@ export default async function NewsDetail({ params }) {
                   "@type": "ListItem",
                   position: 1,
                   name: "Home",
-                  item: "https://jalnalokjyot.vercel.app",
+                  item: SITE_URL,
                 },
                 {
                   "@type": "ListItem",
                   position: 2,
                   name: data?.category?.name || "News",
-                  item: `https://jalnalokjyot.vercel.app/news/${encodeURIComponent(list_slug)}`,
+                  item: `${SITE_URL}/news/${encodeURIComponent(list_slug)}`,
                 },
                 {
                   "@type": "ListItem",

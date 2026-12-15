@@ -1,43 +1,63 @@
 import { getNews } from "@/utils/services/news.services";
+import { JALNA_TALUKAS, SITE_URL } from "@/utils/constants/jalna.constant";
+import { transliterateSlug } from "@/utils/helper/slugify";
 
 export const dynamic = "force-dynamic";
 
-const SITE_URL = "https://jalnalokjyot.vercel.app";
-
 export default async function sitemap() {
-  const staticRoutes = [
-    "",
-    "/news/local-news",
-    "/news/world-news",
-    "/about-us",
-    "/our-writers",
-    "/contact-us",
-  ].map((route) => ({
-    url: `${SITE_URL}${route}`,
-    lastModified: new Date().toISOString(),
-    changeFrequency: route === "" ? "hourly" : "daily",
-    priority: route === "" ? 1.0 : 0.8,
+  const staticPaths = [
+    { path: "", priority: 1.0, changeFrequency: "hourly" },
+    { path: "/news/latest", priority: 0.9, changeFrequency: "hourly" },
+    { path: "/news/local-news", priority: 0.9, changeFrequency: "hourly" },
+    { path: "/news/articles", priority: 0.8, changeFrequency: "daily" },
+    { path: "/news/world-news", priority: 0.8, changeFrequency: "daily" },
+    ...JALNA_TALUKAS.map((t) => ({
+      path: `/news/${t.slug}`,
+      priority: 0.9,
+      changeFrequency: "hourly",
+    })),
+    { path: "/submit-story", priority: 0.7, changeFrequency: "monthly" },
+    { path: "/report-public-issue", priority: 0.7, changeFrequency: "monthly" },
+    { path: "/join-as-reporter", priority: 0.7, changeFrequency: "monthly" },
+    { path: "/our-writers", priority: 0.6, changeFrequency: "weekly" },
+    { path: "/about-us", priority: 0.5, changeFrequency: "monthly" },
+    { path: "/faq", priority: 0.5, changeFrequency: "monthly" },
+    { path: "/contact-us", priority: 0.5, changeFrequency: "monthly" },
+    { path: "/privacy-policy", priority: 0.3, changeFrequency: "yearly" },
+    { path: "/terms-and-conditions", priority: 0.3, changeFrequency: "yearly" },
+  ];
+
+  const staticRoutes = staticPaths.map((item) => ({
+    url: `${SITE_URL}${item.path}`,
+    lastModified: new Date(),
+    changeFrequency: item.changeFrequency,
+    priority: item.priority,
   }));
 
   let articleRoutes = [];
   try {
-    const res = await getNews({}, { cache: "no-store" });
+    const res = await getNews({ limit: 100 }, { cache: "no-store" });
     const items = res?.data || [];
-    articleRoutes = items.map((item) => {
-      const categorySlug =
-        item?.category?.slug ||
-        item?.category?.name?.toLowerCase().replace(/\s+/g, "-") ||
-        "top-stories";
-      return {
-        url: `${SITE_URL}/news/${encodeURIComponent(categorySlug)}/${item?._id}`,
-        lastModified:
-          item?.updatedAt || item?.publish_date || new Date().toISOString(),
-        changeFrequency: "weekly",
-        priority: 0.7,
-      };
-    });
+    articleRoutes = items
+      .filter((item) => item?._id)
+      .map((item) => {
+        const categorySlug =
+          item?.category?.slug ||
+          transliterateSlug(item?.category?.name) ||
+          "latest";
+        const articleSlug =
+          item?.slug || transliterateSlug(item?.name) || item._id;
+        return {
+          url: `${SITE_URL}/news/${encodeURIComponent(categorySlug)}/${encodeURIComponent(articleSlug)}`,
+          lastModified: new Date(
+            item?.updatedAt || item?.publish_date || item?.createdAt || Date.now()
+          ),
+          changeFrequency: "daily",
+          priority: 0.85,
+        };
+      });
   } catch (error) {
-    console.error("Failed to generate dynamic sitemap entries:", error);
+    console.error("Error generating sitemap:", error);
   }
 
   return [...staticRoutes, ...articleRoutes];

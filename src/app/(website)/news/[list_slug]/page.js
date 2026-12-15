@@ -11,6 +11,7 @@ import { getNews } from "@/utils/services/news.services";
 import { getDistricts } from "@/utils/services/location.services";
 import { BASE_URL_V1 } from "@/utils/services/dashboard.services";
 import { formatDateToReadable } from "@/utils/helper/dateFormater";
+import { JALNA_TALUKA_MAP, JALNA_TALUKAS, SITE_URL } from "@/utils/constants/jalna.constant";
 
 const FALLBACK_IMG = "/images/placeholders/card-placeholder.png";
 
@@ -26,6 +27,21 @@ async function fetchCategoriesList() {
 }
 
 function getCategoryMeta(listSlug, { authorName, districtName, categoryName }) {
+  const taluka = JALNA_TALUKA_MAP[String(listSlug || "").toLowerCase()];
+  if (taluka) {
+    return {
+      title: `${taluka.nameMr} (${taluka.nameEn}) बातम्या`,
+      seoTitle: taluka.seoTitle,
+      description: taluka.seoDescription,
+      taluka,
+    };
+  }
+  if (listSlug === "most-liked") {
+    return {
+      title: "Most Liked News",
+      description: "सर्वाधिक वाचक पसंती मिळालेल्या बातम्या आणि विशेष अहवाल.",
+    };
+  }
   if (listSlug === "latest") {
     return {
       title: "Latest News",
@@ -91,14 +107,20 @@ export async function generateMetadata({ params, searchParams }) {
     districtName,
     categoryName,
   });
-  const canonical = `https://jalnalokjyot.vercel.app/news/${encodeURIComponent(list_slug)}`;
+  const canonical = `${SITE_URL}/news/${encodeURIComponent(list_slug)}`;
 
   return {
-    title: meta.title,
+    title: meta.seoTitle || meta.title,
     description: meta.description,
-    alternates: { canonical },
+    alternates: {
+      canonical,
+      languages: {
+        "mr-IN": canonical,
+        "en-IN": canonical,
+      },
+    },
     openGraph: {
-      title: `${meta.title} | जालना लोकज्योत`,
+      title: meta.seoTitle || `${meta.title} | जालना लोकज्योत`,
       description: meta.description,
       url: canonical,
       type: "website",
@@ -116,17 +138,25 @@ export default async function NewsList({ params, searchParams }) {
     categoryId,
     categoryName,
     sort = "latest",
+    page = "1",
   } = await searchParams;
 
+  const currentPage = Math.max(1, Number(page) || 1);
   const [districts, categories] = await Promise.all([
     getDistricts().catch(() => []),
     fetchCategoriesList(),
   ]);
 
-  const queryParams = { limit: 24, sort };
+  const queryParams = { limit: 15, page: currentPage, sort };
+  const talukaMatch = JALNA_TALUKA_MAP[String(list_slug || "").toLowerCase()];
 
   if (author_id) {
     queryParams.publisher = author_id;
+  } else if (list_slug === "most-liked") {
+    queryParams.sort = "most_liked";
+    queryParams.minLikes = 1;
+  } else if (talukaMatch) {
+    queryParams.taluka = talukaMatch.nameEn;
   } else if (list_slug === "districts" && districtId) {
     queryParams.district = districtId;
   } else if (list_slug === "category" && categoryId) {
@@ -150,9 +180,11 @@ export default async function NewsList({ params, searchParams }) {
   }
 
   let articles = [];
+  let pagination = { page: currentPage, pages: 1, total: 0 };
   try {
     const res = await getNews(queryParams);
     articles = res?.data || [];
+    if (res?.pagination) pagination = res.pagination;
     // Fallback if no stories explicitly pinned to local_news or world_news yet
     if (articles.length === 0 && queryParams.placement) {
       const fallbackParams = { ...queryParams };
@@ -160,6 +192,7 @@ export default async function NewsList({ params, searchParams }) {
       if (list_slug === "local-news") fallbackParams.location = "Jalna";
       const fallbackRes = await getNews(fallbackParams);
       articles = fallbackRes?.data || [];
+      if (fallbackRes?.pagination) pagination = fallbackRes.pagination;
     }
   } catch (error) {
     console.error("Failed to fetch news list:", error);
@@ -172,7 +205,7 @@ export default async function NewsList({ params, searchParams }) {
   });
   const leadStory = articles[0];
   const restStories = articles.slice(1);
-  const canonical = `https://jalnalokjyot.vercel.app/news/${encodeURIComponent(list_slug)}`;
+  const canonical = `${SITE_URL}/news/${encodeURIComponent(list_slug)}`;
 
   return (
     <>
@@ -287,10 +320,79 @@ export default async function NewsList({ params, searchParams }) {
                   ))}
                 </div>
               )}
+
+              {pagination.pages > 1 && (
+                <nav
+                  aria-label="Pagination"
+                  className="flex items-center justify-between border-t border-rule pt-6"
+                >
+                  <Link
+                    href={currentPage > 1 ? `/news/${list_slug}?page=${currentPage - 1}` : "#"}
+                    aria-disabled={currentPage <= 1}
+                    className={`rounded-md border px-4 py-2 text-xs font-semibold ${
+                      currentPage <= 1
+                        ? "pointer-events-none border-rule text-ink-faint"
+                        : "border-rule bg-paper-card text-ink hover:border-brand hover:text-brand"
+                    }`}
+                  >
+                    ← Previous
+                  </Link>
+                  <span className="text-xs font-medium text-ink-muted">
+                    Page {currentPage} of {pagination.pages}
+                  </span>
+                  <Link
+                    href={
+                      currentPage < pagination.pages
+                        ? `/news/${list_slug}?page=${currentPage + 1}`
+                        : "#"
+                    }
+                    aria-disabled={currentPage >= pagination.pages}
+                    className={`rounded-md border px-4 py-2 text-xs font-semibold ${
+                      currentPage >= pagination.pages
+                        ? "pointer-events-none border-rule text-ink-faint"
+                        : "border-rule bg-paper-card text-ink hover:border-brand hover:text-brand"
+                    }`}
+                  >
+                    Next →
+                  </Link>
+                </nav>
+              )}
+
+              {/* Taluka Cross-Linking */}
+              <div className="rounded-xl border border-rule bg-paper-card p-5">
+                <p className="mb-3 text-xs font-bold uppercase tracking-wider text-ink-muted">
+                  जालना जिल्हा तालुका बातम्या (Jalna Talukas)
+                </p>
+                <div className="flex flex-wrap gap-2">
+                  {JALNA_TALUKAS.map((t) => (
+                    <Link
+                      key={t.slug}
+                      href={`/news/${t.slug}`}
+                      className={`rounded-full px-3 py-1 text-xs font-semibold transition-colors ${
+                        list_slug === t.slug
+                          ? "bg-brand text-white"
+                          : "border border-rule bg-paper text-ink-secondary hover:border-brand hover:text-brand"
+                      }`}
+                    >
+                      {t.nameMr} ({t.nameEn})
+                    </Link>
+                  ))}
+                </div>
+              </div>
             </div>
           )}
         </Container>
       </section>
+
+      <SEOJsonLd
+        type="BreadcrumbList"
+        data={{
+          itemListElement: [
+            { "@type": "ListItem", position: 1, name: "Home", item: SITE_URL },
+            { "@type": "ListItem", position: 2, name: meta.title, item: canonical },
+          ],
+        }}
+      />
 
       <SEOJsonLd
         type="CollectionPage"
@@ -303,7 +405,7 @@ export default async function NewsList({ params, searchParams }) {
             name: "Jalna Lokjyot",
             logo: {
               "@type": "ImageObject",
-              url: "https://jalnalokjyot.vercel.app/images/jalna-lokjyot.png",
+              url: `${SITE_URL}/images/jalna-lokjyot.png`,
             },
           },
         }}

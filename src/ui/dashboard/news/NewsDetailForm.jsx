@@ -579,6 +579,133 @@ export default function NewsDetailForm({ defaultData = null }) {
               </div>
             </div>
           </div>
+
+          {/* Editorial & SEO Metadata */}
+          <div className="rounded-xl border border-rule bg-paper-card p-5 shadow-editorial space-y-3.5">
+            <h3 className="text-xs font-bold uppercase tracking-wider text-ink-secondary">
+              Editorial Attribution &amp; SEO
+            </h3>
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <div>
+                <label className="mb-1 block text-[11px] font-semibold uppercase tracking-wider text-ink-muted">
+                  Content Label
+                </label>
+                <select
+                  value={data?.contentLabel || "news"}
+                  onChange={(e) =>
+                    setData((prev) => ({ ...prev, contentLabel: e.target.value }))
+                  }
+                  className="w-full rounded-lg border border-rule bg-paper px-3 py-2 text-xs text-ink focus:border-brand focus:outline-none"
+                >
+                  <option value="news">Standard News</option>
+                  <option value="opinion">Opinion / Editorial</option>
+                  <option value="press_release">Press Release</option>
+                  <option value="sponsored">Sponsored</option>
+                </select>
+              </div>
+              <div>
+                <label className="mb-1 block text-[11px] font-semibold uppercase tracking-wider text-ink-muted">
+                  Schedule Publish (Optional)
+                </label>
+                <input
+                  type="datetime-local"
+                  value={
+                    data?.scheduledAt
+                      ? new Date(data.scheduledAt).toISOString().slice(0, 16)
+                      : ""
+                  }
+                  onChange={(e) =>
+                    setData((prev) => ({ ...prev, scheduledAt: e.target.value }))
+                  }
+                  className="w-full rounded-lg border border-rule bg-paper px-3 py-2 text-xs text-ink focus:border-brand focus:outline-none"
+                />
+              </div>
+              <div>
+                <label className="mb-1 block text-[11px] font-semibold uppercase tracking-wider text-ink-muted">
+                  Taluka (Jalna)
+                </label>
+                <input
+                  type="text"
+                  value={data?.taluka || ""}
+                  onChange={(e) =>
+                    setData((prev) => ({ ...prev, taluka: e.target.value }))
+                  }
+                  placeholder="e.g. Ambad, Bhokardan, Jalna"
+                  className="w-full rounded-lg border border-rule bg-paper px-3 py-2 text-xs text-ink focus:border-brand focus:outline-none"
+                />
+              </div>
+              <div>
+                <label className="mb-1 block text-[11px] font-semibold uppercase tracking-wider text-ink-muted">
+                  Village / Locality
+                </label>
+                <input
+                  type="text"
+                  value={data?.village || ""}
+                  onChange={(e) =>
+                    setData((prev) => ({ ...prev, village: e.target.value }))
+                  }
+                  placeholder="Optional village or ward"
+                  className="w-full rounded-lg border border-rule bg-paper px-3 py-2 text-xs text-ink focus:border-brand focus:outline-none"
+                />
+              </div>
+              <div>
+                <label className="mb-1 block text-[11px] font-semibold uppercase tracking-wider text-ink-muted">
+                  Photo Credit
+                </label>
+                <input
+                  type="text"
+                  value={data?.photoCredit || ""}
+                  onChange={(e) =>
+                    setData((prev) => ({ ...prev, photoCredit: e.target.value }))
+                  }
+                  placeholder="Photographer / Source credit"
+                  className="w-full rounded-lg border border-rule bg-paper px-3 py-2 text-xs text-ink focus:border-brand focus:outline-none"
+                />
+              </div>
+              <div>
+                <label className="mb-1 block text-[11px] font-semibold uppercase tracking-wider text-ink-muted">
+                  Source / Attribution
+                </label>
+                <input
+                  type="text"
+                  value={data?.sourceInfo || ""}
+                  onChange={(e) =>
+                    setData((prev) => ({ ...prev, sourceInfo: e.target.value }))
+                  }
+                  placeholder="Official statement / Bureau"
+                  className="w-full rounded-lg border border-rule bg-paper px-3 py-2 text-xs text-ink focus:border-brand focus:outline-none"
+                />
+              </div>
+            </div>
+            <div>
+              <label className="mb-1 block text-[11px] font-semibold uppercase tracking-wider text-ink-muted">
+                Custom SEO Title (Optional)
+              </label>
+              <input
+                type="text"
+                value={data?.seoTitle || ""}
+                onChange={(e) =>
+                  setData((prev) => ({ ...prev, seoTitle: e.target.value }))
+                }
+                placeholder="Defaults to article headline"
+                className="w-full rounded-lg border border-rule bg-paper px-3 py-2 text-xs text-ink focus:border-brand focus:outline-none"
+              />
+            </div>
+            <div>
+              <label className="mb-1 block text-[11px] font-semibold uppercase tracking-wider text-ink-muted">
+                Custom SEO Meta Description (Optional)
+              </label>
+              <textarea
+                rows={2}
+                value={data?.seoDescription || ""}
+                onChange={(e) =>
+                  setData((prev) => ({ ...prev, seoDescription: e.target.value }))
+                }
+                placeholder="Defaults to short summary"
+                className="w-full rounded-lg border border-rule bg-paper px-3 py-2 text-xs text-ink focus:border-brand focus:outline-none"
+              />
+            </div>
+          </div>
         </div>
       </div>
     </form>

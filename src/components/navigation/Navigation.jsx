@@ -15,9 +15,11 @@ import {
   ChevronDown,
   MapPin,
   Layers,
+  Languages,
 } from "lucide-react";
 import Container from "@/components/ui/Container";
 import ThemeToggle from "@/components/theme/ThemeToggle";
+import { useLanguage } from "@/context/LanguageContext";
 import navigationLinks, {
   primaryNewsLinks,
   secondaryInfoLinks,
@@ -45,6 +47,7 @@ export default function Navigation() {
   const searchInputRef = useRef(null);
   const mobileSearchRef = useRef(null);
   const shouldReduceMotion = useReducedMotion();
+  const { lang, toggleLang } = useLanguage();
 
   useEffect(() => {
     setTodayLabel(formatDateWithDay(new Date()));
@@ -140,13 +143,23 @@ export default function Navigation() {
                 <span>सत्याची ज्योत, जालन्याचा आवाज</span>
               </div>
               <div className="flex items-center gap-3">
+                <button
+                  type="button"
+                  onClick={toggleLang}
+                  aria-label="Switch language between Marathi and English"
+                  className="inline-flex items-center gap-1 rounded-md border border-rule bg-paper px-2 py-0.5 text-[11px] font-bold text-ink transition-colors hover:border-brand hover:text-brand"
+                >
+                  <Languages className="h-3 w-3 text-brand" aria-hidden="true" />
+                  {lang === "mr" ? "मराठी / EN" : "EN / मराठी"}
+                </button>
+                <span className="h-3 w-px bg-rule" aria-hidden="true" />
                 <ThemeToggle />
                 <span className="h-3 w-px bg-rule" aria-hidden="true" />
                 <Link
-                  href="/contact-us"
+                  href="/submit-story"
                   className="font-medium text-ink-secondary transition-colors hover:text-brand"
                 >
-                  Submit a News Tip
+                  {lang === "mr" ? "बातमी पाठवा" : "Submit a Story"}
                 </Link>
                 <span className="h-3 w-px bg-rule" aria-hidden="true" />
                 {user?.initial ? (
@@ -221,6 +234,15 @@ export default function Navigation() {
 
         {/* Desktop Search & Account */}
         <div className="flex items-center gap-2.5 sm:gap-3">
+          <button
+            type="button"
+            onClick={toggleLang}
+            aria-label="Switch language"
+            className="inline-flex items-center gap-1 rounded-full border border-rule bg-paper-subtle px-2.5 py-1.5 text-[11px] font-bold text-ink transition-colors hover:border-brand hover:text-brand md:hidden"
+          >
+            <Languages className="h-3.5 w-3.5 text-brand" aria-hidden="true" />
+            {lang === "mr" ? "EN" : "मराठी"}
+          </button>
           <form
             onSubmit={(e) => handleSearch(e, searchInputRef)}
             role="search"

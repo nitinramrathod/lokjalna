@@ -1,9 +1,8 @@
 import { getNews } from "@/utils/services/news.services";
 import { transliterateSlug } from "@/utils/helper/slugify";
+import { SITE_URL } from "@/utils/constants/jalna.constant";
 
 export const dynamic = "force-dynamic";
-
-const SITE_URL = "https://jalnalokjyot.vercel.app";
 
 function escapeXml(str = "") {
   return String(str)

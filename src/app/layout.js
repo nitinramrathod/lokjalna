@@ -2,6 +2,8 @@ import localFont from "next/font/local";
 import { Newsreader, Plus_Jakarta_Sans, Noto_Sans_Devanagari } from "next/font/google";
 import ThemeProvider from "@/components/theme/ThemeProvider";
 import ScrollToTop from "@/components/ui/ScrollToTop";
+import { SITE_URL } from "@/utils/constants/jalna.constant";
+import Script from "next/script";
 import "./globals.css";
 
 const geistMono = localFont({
@@ -30,13 +32,23 @@ const notoDevanagari = Noto_Sans_Devanagari({
 });
 
 export const metadata = {
-  metadataBase: new URL("https://jalnalokjyot.vercel.app"),
+  metadataBase: new URL(SITE_URL),
   title: {
-    default: "जालना लोकज्योत | सत्याची ज्योत, जालन्याचा आवाज!",
+    default: "Jalna News Today | जालना जिल्ह्यातील ताज्या बातम्या – Jalna Lokjyot",
     template: "%s | जालना लोकज्योत",
   },
   description:
-    "जालना लोकज्योत - सत्याची ज्योत आणि जालन्याचा आवाज! तुमच्या शहरातील सत्य, बातम्या आणि महत्त्वाच्या घडामोडींसाठी भेट द्या.",
+    "जालना जिल्ह्यातील ताज्या बातम्या, राजकारण, शेती, शिक्षण, गुन्हेगारी, सामाजिक प्रश्न आणि गावोगावीच्या घडामोडी वाचा.",
+  alternates: {
+    canonical: SITE_URL,
+    languages: {
+      "mr-IN": SITE_URL,
+      "en-IN": SITE_URL,
+    },
+    types: {
+      "application/rss+xml": `${SITE_URL}/rss.xml`,
+    },
+  },
 };
 
 const themeInitScript = `
@@ -59,11 +71,40 @@ export default function RootLayout({ children }) {
     >
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{
+            __html: JSON.stringify({
+              "@context": "https://schema.org",
+              "@type": "NewsMediaOrganization",
+              name: "जालना लोकज्योत (Jalna Lokjyot)",
+              url: SITE_URL,
+              logo: `${SITE_URL}/images/jalna-lokjyot.png`,
+              address: {
+                "@type": "PostalAddress",
+                addressLocality: "Jalna",
+                addressRegion: "Maharashtra",
+                addressCountry: "IN",
+              },
+            }),
+          }}
+        />
         <link rel="apple-touch-icon" sizes="180x180" href="/images/logos/apple-touch-icon.png" />
         <link rel="icon" type="image/png" sizes="32x32" href="/images/logos/favicon-32x32.png" />
         <link rel="icon" type="image/png" sizes="16x16" href="/images/logos/favicon-16x16.png" />
       </head>
       <body className="min-h-screen bg-paper text-ink antialiased selection:bg-brand/15 selection:text-brand">
+        {process.env.NEXT_PUBLIC_GA_ID && (
+          <>
+            <Script
+              src={`https://www.googletagmanager.com/gtag/js?id=${process.env.NEXT_PUBLIC_GA_ID}`}
+              strategy="afterInteractive"
+            />
+            <Script id="ga-init" strategy="afterInteractive">
+              {`window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','${process.env.NEXT_PUBLIC_GA_ID}',{anonymize_ip:true});`}
+            </Script>
+          </>
+        )}
         <ThemeProvider>
           {children}
           <ScrollToTop />

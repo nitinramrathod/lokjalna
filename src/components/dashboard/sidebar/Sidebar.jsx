@@ -18,6 +18,9 @@ import {
   ChevronLeft,
   ChevronRight,
   X,
+  UserCheck,
+  AlertTriangle,
+  History,
 } from "lucide-react";
 import { clearToken, clearUser } from "@/utils/helper/localStorage";
 import { logoutUser } from "@/utils/services/auth.services";
@@ -59,8 +62,11 @@ export default function Sidebar({
     { label: "Tags", href: "/dashboard/tags", icon: Tags, show: isEditorial },
     { label: "Locations", href: "/dashboard/locations", icon: MapPin, show: isAdmin },
     { label: "Submissions", href: "/dashboard/submissions", icon: Mail, show: isEditorial },
+    { label: "Citizen Desk", href: "/dashboard/citizen", icon: UserCheck, show: isEditorial },
+    { label: "Corrections", href: "/dashboard/corrections", icon: AlertTriangle, show: isEditorial },
     { label: "FAQs", href: "/dashboard/faqs", icon: HelpCircle, show: isAdmin },
     { label: "Push Alerts", href: "/dashboard/notifications", icon: Bell, show: isEditorial },
+    { label: "Activity Logs", href: "/dashboard/activity", icon: History, show: isAdmin },
     { label: "Users", href: "/dashboard/users", icon: Users, show: isAdmin },
   ];
 

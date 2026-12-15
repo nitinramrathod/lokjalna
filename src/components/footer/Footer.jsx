@@ -79,18 +79,33 @@ export default function Footer() {
           <div className="md:col-span-3">
             <div className="rounded-xl border border-zinc-700/80 bg-[#1C1F26] p-5">
               <h3 className="text-xs font-bold uppercase tracking-wider text-white">
-                Newsroom &amp; Tips
+                Citizen Journalism
               </h3>
               <p className="mt-2 text-xs leading-relaxed text-zinc-400">
-                Have a local story, civic issue, or want to contribute as a
-                journalist? Reach out to our editorial desk.
+                जालना जिल्ह्यातील तुमच्या गावाची बातमी पाठवा, नागरी समस्या नोंदवा किंवा आमच्यासोबत पत्रकार म्हणून काम करा.
               </p>
-              <Link
-                href="/contact-us"
-                className="mt-4 inline-flex w-full items-center justify-center rounded-md bg-brand px-4 py-2.5 text-xs font-semibold text-white transition-colors hover:bg-brand-hover"
-              >
-                Contact Editorial Desk
-              </Link>
+              <div className="mt-4 flex flex-col gap-2">
+                <Link
+                  href="/submit-story"
+                  className="inline-flex w-full items-center justify-center rounded-md bg-brand px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-brand-hover"
+                >
+                  Submit Your Story
+                </Link>
+                <div className="grid grid-cols-2 gap-2">
+                  <Link
+                    href="/report-public-issue"
+                    className="inline-flex items-center justify-center rounded-md border border-zinc-700 px-2.5 py-2 text-[11px] font-semibold text-zinc-200 transition-colors hover:border-brand hover:text-white"
+                  >
+                    Report Issue
+                  </Link>
+                  <Link
+                    href="/join-as-reporter"
+                    className="inline-flex items-center justify-center rounded-md border border-zinc-700 px-2.5 py-2 text-[11px] font-semibold text-zinc-200 transition-colors hover:border-brand hover:text-white"
+                  >
+                    Join Reporter
+                  </Link>
+                </div>
+              </div>
             </div>
           </div>
         </div>
@@ -99,7 +114,10 @@ export default function Footer() {
           <p>© {currentYear} जालना लोकज्योत (Jalna Lokjyot). All rights reserved.</p>
           <div className="flex flex-wrap items-center justify-center gap-5">
             <Link href="/about-us" className="transition-colors hover:text-zinc-300">
-              Editorial Policy
+              Editorial &amp; Fact-Check Policy
+            </Link>
+            <Link href="/rss.xml" className="transition-colors hover:text-zinc-300">
+              RSS Feed
             </Link>
             <Link href="/our-writers" className="transition-colors hover:text-zinc-300">
               Our Writers

@@ -1,6 +1,7 @@
 import React, { Suspense } from "react";
 import Navigation from "../../components/navigation/Navigation";
 import Footer from "@/components/footer/Footer";
+import { LanguageProvider } from "@/context/LanguageContext";
 
 export const metadata = {
   title: {
@@ -49,12 +50,14 @@ export const metadata = {
 
 export default function WebsiteLayout({ children }) {
   return (
-    <div className="flex min-h-screen flex-col bg-paper">
-      <Suspense fallback={<div className="h-16 border-b border-rule bg-paper-card sm:h-[72px]" />}>
-        <Navigation />
-      </Suspense>
-      <main className="flex-1">{children}</main>
-      <Footer />
-    </div>
+    <LanguageProvider>
+      <div className="flex min-h-screen flex-col bg-paper">
+        <Suspense fallback={<div className="h-16 border-b border-rule bg-paper-card sm:h-[72px]" />}>
+          <Navigation />
+        </Suspense>
+        <main className="flex-1">{children}</main>
+        <Footer />
+      </div>
+    </LanguageProvider>
   );
 }

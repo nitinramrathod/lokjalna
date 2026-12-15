@@ -146,6 +146,26 @@ export default function AboutUs() {
             </Link>
           </div>
         </section>
+
+        {/* Editorial, Fact-Checking, Corrections & Advertiser Policies */}
+        <section className="mt-12 grid grid-cols-1 gap-6 md:grid-cols-2">
+          <div className="rounded-xl border border-rule bg-paper-card p-6 shadow-editorial">
+            <h2 className="font-serif text-xl font-bold text-ink">
+              Editorial &amp; Fact-Checking Policy
+            </h2>
+            <p className="mt-2 text-sm leading-relaxed text-ink-secondary">
+              जालना लोकज्योतवरील प्रत्येक बातमी प्रसिद्ध होण्यापूर्वी संपादकीय मंडळाकडून तपासली जाते. आम्ही प्राथमिक स्रोत, अधिकृत निवेदने आणि प्रत्यक्ष पुराव्यांना प्राधान्य देतो. नागरिक पत्रकारिता व वाचकांनी पाठवलेल्या बातम्या पडताळणीनंतरच प्रकाशित केल्या जातात.
+            </p>
+          </div>
+          <div className="rounded-xl border border-rule bg-paper-card p-6 shadow-editorial">
+            <h2 className="font-serif text-xl font-bold text-ink">
+              Corrections &amp; Advertiser Disclosure
+            </h2>
+            <p className="mt-2 text-sm leading-relaxed text-ink-secondary">
+              एखाद्या बातमीत तथ्यात्मक चूक आढळल्यास प्रत्येक लेखाखाली असलेल्या &ldquo;Report an Error&rdquo; बटणाद्वारे वाचक दुरुस्ती सुचवू शकतात. प्रायोजित मजकूर (Sponsored), जनसंपर्क पत्रक (Press Release) व मते (Opinion) स्वतंत्रपणे स्पष्ट लेबलसह दाखवली जातात.
+            </p>
+          </div>
+        </section>
       </Container>
     </div>
   );
