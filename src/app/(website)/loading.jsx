@@ -63,6 +63,12 @@ export default function HomeLoading() {
                   <Skeleton className="h-4 w-28" />
                 </div>
               </div>
+              <div className="mt-5 flex items-center justify-center gap-2">
+                <Skeleton className="h-2 w-7 rounded-full" />
+                <Skeleton className="h-2 w-2 rounded-full" />
+                <Skeleton className="h-2 w-2 rounded-full" />
+                <Skeleton className="h-2 w-2 rounded-full" />
+              </div>
             </div>
 
             {/* Trending Sidebar Skeleton */}

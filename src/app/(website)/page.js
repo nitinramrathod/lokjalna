@@ -59,15 +59,20 @@ export default async function Home() {
   const breakingItems = newsList.filter((item) => item.isBreaking);
   const tickerItems = breakingItems.length > 0 ? breakingItems : newsList.slice(0, 8);
 
-  const heroFeatured =
-    newsList.find((item) => item.placements?.includes("hero") || item.isFeatured) ||
-    newsList[0];
+  const heroPinned = newsList.filter(
+    (item) => item.placements?.includes("hero") || item.isFeatured
+  );
+  const heroFallback = newsList.filter(
+    (item) => !item.placements?.includes("hero") && !item.isFeatured
+  );
+  const heroStories = [...heroPinned, ...heroFallback].slice(0, 10);
+  const leadHeroId = heroStories[0]?._id;
 
   const trendingPinned = newsList.filter(
-    (item) => item._id !== heroFeatured?._id && item.placements?.includes("trending")
+    (item) => item._id !== leadHeroId && item.placements?.includes("trending")
   );
   const trendingFallback = newsList.filter(
-    (item) => item._id !== heroFeatured?._id && !item.placements?.includes("trending")
+    (item) => item._id !== leadHeroId && !item.placements?.includes("trending")
   );
   const trending = [...trendingPinned, ...trendingFallback].slice(0, 4);
 
@@ -109,7 +114,7 @@ export default async function Home() {
       </section>
 
       <LandingNavigation />
-      <Landing data={heroFeatured} trending={trending} />
+      <Landing stories={heroStories} trending={trending} />
 
       <AdSlot label="Top Editorial Banner" />
 
