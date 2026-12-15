@@ -1,25 +1,7 @@
 "use client";
 import React from "react";
 import Select from "react-select";
-
-const selectStyles = {
-  control: (base, state) => ({
-    ...base,
-    minHeight: "40px",
-    borderRadius: "0.5rem",
-    backgroundColor: state.isDisabled ? "#f3f1ec" : state.isFocused ? "#ffffff" : "#fafaf8",
-    borderColor: state.isFocused ? "#b91c1c" : "#e5e2da",
-    boxShadow: state.isFocused ? "0 0 0 2px rgba(185, 28, 28, 0.15)" : "none",
-    fontSize: "0.875rem",
-    "&:hover": {
-      borderColor: "#b91c1c",
-    },
-  }),
-  menu: (base) => ({
-    ...base,
-    zIndex: 40,
-  }),
-};
+import { editorialSelectStyles } from "./selectStyles";
 
 export default function SingleSelect({
   onChange,
@@ -54,7 +36,7 @@ export default function SingleSelect({
         options={options}
         isClearable={isClearable}
         isDisabled={isDisabled}
-        styles={selectStyles}
+        styles={editorialSelectStyles}
         classNamePrefix="select"
       />
       {error && <p className="mt-1 text-xs font-medium text-red-600">{error}</p>}

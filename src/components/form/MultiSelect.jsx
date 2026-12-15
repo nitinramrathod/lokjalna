@@ -1,21 +1,7 @@
 "use client";
 import React from "react";
 import Select from "react-select";
-
-const selectStyles = {
-  control: (base, state) => ({
-    ...base,
-    minHeight: "40px",
-    borderRadius: "0.5rem",
-    backgroundColor: state.isFocused ? "#ffffff" : "#fafaf8",
-    borderColor: state.isFocused ? "#b91c1c" : "#e5e2da",
-    boxShadow: state.isFocused ? "0 0 0 2px rgba(185, 28, 28, 0.15)" : "none",
-    fontSize: "0.875rem",
-    "&:hover": {
-      borderColor: "#b91c1c",
-    },
-  }),
-};
+import { editorialSelectStyles } from "./selectStyles";
 
 export default function MultiSelect({
   onChange,
@@ -45,7 +31,7 @@ export default function MultiSelect({
         {...(value !== undefined ? { value } : { defaultValue })}
         isMulti
         options={options}
-        styles={selectStyles}
+        styles={editorialSelectStyles}
         classNamePrefix="select"
         placeholder={placeholder}
       />
