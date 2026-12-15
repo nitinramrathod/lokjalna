@@ -2,7 +2,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { ArrowLeft, Save, AlertCircle, Check, Radio, Star } from "lucide-react";
+import { ArrowLeft, Save, AlertCircle, Check, CheckCircle2, Radio, Star } from "lucide-react";
 import ImageInput from "@/components/form/ImageInput";
 import Input from "@/components/form/Input";
 import MultiSelect from "@/components/form/MultiSelect";
@@ -62,6 +62,7 @@ export default function NewsDetailForm({ defaultData = null }) {
   const fileInputRef = useRef(null);
   const [errors, setErrors] = useState({});
   const [formError, setFormError] = useState("");
+  const [successMessage, setSuccessMessage] = useState("");
   const [loading, setLoading] = useState(false);
 
   const [dropdownOptions, setDropdownOptions] = useState({
@@ -75,11 +76,26 @@ export default function NewsDetailForm({ defaultData = null }) {
   const saveNews = defaultData?._id ? updateNews : postNews;
   const backHref = isArticleRoute ? "/dashboard/articles" : "/dashboard/news";
 
+  const plainBodyLength = String(data?.long_description || "")
+    .replace(/<[^>]+>/g, " ")
+    .replace(/&nbsp;/g, " ")
+    .replace(/\s+/g, " ")
+    .trim().length;
+
   const handleSubmit = async (e) => {
     e.preventDefault();
-    setLoading(true);
+    if (loading) return;
     setErrors({});
     setFormError("");
+    setSuccessMessage("");
+
+    if (plainBodyLength > 7000) {
+      setErrors({ long_description: "Main body should not exceed 7000 characters." });
+      setFormError("Main body exceeds the 7000 character limit.");
+      return;
+    }
+
+    setLoading(true);
 
     const formData = new FormData();
 
@@ -141,13 +157,21 @@ export default function NewsDetailForm({ defaultData = null }) {
     }
 
     try {
-      await saveNews(formData, defaultData?._id);
-      router.push(backHref);
+      const res = await saveNews(formData, defaultData?._id);
+      setSuccessMessage(
+        res?.data?.message ||
+          (defaultData?._id ? "News updated successfully!" : "News created successfully!")
+      );
+      setTimeout(() => {
+        router.push(backHref);
+      }, 900);
     } catch (err) {
       const apiErrors = err?.response?.data?.errors || {};
       setErrors(apiErrors);
+      const firstFieldError = Object.values(apiErrors)[0];
       setFormError(
-        err?.response?.data?.message ||
+        firstFieldError ||
+          err?.response?.data?.message ||
           "Please check the highlighted fields and try again."
       );
     } finally {
@@ -279,6 +303,16 @@ export default function NewsDetailForm({ defaultData = null }) {
         </div>
       </div>
 
+      {successMessage && (
+        <div
+          role="status"
+          className="flex items-center gap-2.5 rounded-lg border border-emerald-200 bg-emerald-50 p-3.5 text-sm font-medium text-emerald-800"
+        >
+          <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600" />
+          <span>{successMessage}</span>
+        </div>
+      )}
+
       {formError && (
         <div
           role="alert"
@@ -315,15 +349,28 @@ export default function NewsDetailForm({ defaultData = null }) {
             error={errors?.short_description}
           />
 
-          <RTEInput
-            onChange={handleRTEChange}
-            value={data?.long_description || ""}
-            name="long_description"
-            id="long_description"
-            label={isArticleRoute ? "Article Body" : "News Body"}
-            placeholder="Write the full report here..."
-            error={errors?.long_description}
-          />
+          <div>
+            <RTEInput
+              onChange={handleRTEChange}
+              value={data?.long_description || ""}
+              name="long_description"
+              id="long_description"
+              label={isArticleRoute ? "Article Body" : "News Body"}
+              placeholder="Write the full report here..."
+              error={errors?.long_description}
+            />
+            <div className="mt-1.5 flex justify-end text-xs">
+              <span
+                className={
+                  plainBodyLength > 7000
+                    ? "font-semibold text-red-600"
+                    : "text-ink-muted"
+                }
+              >
+                {plainBodyLength} / 7000 characters
+              </span>
+            </div>
+          </div>
 
           <div className="border-t border-rule pt-5 space-y-5">
             <h2 className="font-serif text-base font-bold text-ink">
