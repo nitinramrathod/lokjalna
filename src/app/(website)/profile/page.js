@@ -223,6 +223,10 @@ export default function ReaderProfilePage() {
 
   const togglePrefItem = async (key, id) => {
     const current = prefs[key];
+    if (key === "districts" && !current.includes(id) && current.length >= 3) {
+      showFeedback("error", "You can select a maximum of 3 districts for your personalized feed.");
+      return;
+    }
     const next = current.includes(id)
       ? current.filter((item) => item !== id)
       : [...current, id];
@@ -622,7 +626,19 @@ export default function ReaderProfilePage() {
 
                 {districts.length > 0 && (
                   <div>
-                    <h3 className="text-sm font-semibold mb-2.5">Preferred Districts</h3>
+                    <div className="flex items-center justify-between mb-2.5">
+                      <div>
+                        <h3 className="text-sm font-semibold">
+                          Preferred Districts (Homepage News Area)
+                        </h3>
+                        <p className="text-xs text-ink-muted">
+                          Default is Jalna if no district is selected.
+                        </p>
+                      </div>
+                      <span className="text-xs font-semibold text-brand">
+                        {prefs.districts.length} / 3 max
+                      </span>
+                    </div>
                     <div className="flex flex-wrap gap-2">
                       {districts.map((dist) => {
                         const selected = prefs.districts.includes(dist._id);

@@ -143,8 +143,23 @@ async function toggleNewsFlags(id, data) {
   });
 }
 
+async function getNewsByDistricts(districtIds = [], perDistrict = 3) {
+  if (!Array.isArray(districtIds) || districtIds.length === 0) {
+    return { groups: [], items: [] };
+  }
+  const url = new URL(`${BASE_URL_V1}/news/by-districts`);
+  url.searchParams.append("districts", districtIds.slice(0, 3).join(","));
+  url.searchParams.append("perDistrict", String(perDistrict));
+  url.searchParams.append("equalize", "true");
+  const res = await fetch(url.toString(), { cache: "no-store" });
+  if (!res.ok) return { groups: [], items: [] };
+  const json = await res.json();
+  return json.data || { groups: [], items: [] };
+}
+
 export {
   getNews,
+  getNewsByDistricts,
   postNews,
   getSingleNews,
   getRelatedNews,

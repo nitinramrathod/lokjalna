@@ -61,6 +61,18 @@ export const createSubDistrict = async (payload) => {
   return res.data;
 };
 
+export const getNewsArea = async () => {
+  const res = await fetch(`${BASE_URL_V1}/locations/news-area`, { cache: "no-store" });
+  if (!res.ok) return { state: null, districts: [] };
+  const json = await res.json();
+  return json.data || { state: null, districts: [] };
+};
+
+export const updateNewsArea = async (payload) => {
+  const res = await api.put("/locations/news-area", payload);
+  return res.data;
+};
+
 export const deleteState = async (id) => {
   const res = await api.delete(`/locations/states/${id}`);
   return res.data;

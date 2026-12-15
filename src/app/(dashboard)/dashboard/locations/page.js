@@ -14,13 +14,16 @@ import {
   fetchStatesPage,
   fetchSubDistrictsPage,
   getDistricts,
+  getNewsArea,
   getStates,
+  updateNewsArea,
 } from "@/utils/services/location.services";
 
 const TABS = [
   { id: "states", label: "States" },
   { id: "districts", label: "Districts" },
   { id: "subDistricts", label: "Sub-districts / Talukas" },
+  { id: "newsArea", label: "Homepage News Area" },
 ];
 
 const LIMIT = 10;
@@ -45,15 +48,67 @@ export default function AdminLocationsPage() {
   const [saving, setSaving] = useState(false);
   const [feedback, setFeedback] = useState({ type: "", message: "" });
 
+  // Default Homepage News Area (Admin)
+  const [areaStateId, setAreaStateId] = useState("");
+  const [areaDistricts, setAreaDistricts] = useState([]);
+  const [areaDistrictIds, setAreaDistrictIds] = useState([]);
+  const [savingArea, setSavingArea] = useState(false);
+
   const showFeedback = (type, message) => {
     setFeedback({ type, message });
     setTimeout(() => setFeedback({ type: "", message: "" }), 4000);
   };
 
   const loadMasterDropdowns = useCallback(async () => {
-    const sts = await getStates().catch(() => []);
+    const [sts, area] = await Promise.all([
+      getStates().catch(() => []),
+      getNewsArea().catch(() => ({ state: null, districts: [] })),
+    ]);
     setAllStates(sts);
+    if (area?.state?._id) {
+      setAreaStateId(area.state._id);
+      const dists = await getDistricts(area.state._id).catch(() => []);
+      setAreaDistricts(dists);
+    }
+    if (Array.isArray(area?.districts)) {
+      setAreaDistrictIds(area.districts.map((d) => d._id).slice(0, 3));
+    }
   }, []);
+
+  const handleAreaStateChange = async (nextStateId) => {
+    setAreaStateId(nextStateId);
+    setAreaDistrictIds([]);
+    if (nextStateId) {
+      const dists = await getDistricts(nextStateId).catch(() => []);
+      setAreaDistricts(dists);
+    } else {
+      setAreaDistricts([]);
+    }
+  };
+
+  const toggleAreaDistrict = (districtId) => {
+    if (areaDistrictIds.includes(districtId)) {
+      setAreaDistrictIds((prev) => prev.filter((id) => id !== districtId));
+    } else {
+      if (areaDistrictIds.length >= 3) {
+        showFeedback("error", "Maximum 3 districts can be selected for the homepage news area.");
+        return;
+      }
+      setAreaDistrictIds((prev) => [...prev, districtId]);
+    }
+  };
+
+  const handleSaveNewsArea = async () => {
+    setSavingArea(true);
+    try {
+      await updateNewsArea({ state: areaStateId || null, districts: areaDistrictIds });
+      showFeedback("success", "Homepage default news area saved.");
+    } catch (err) {
+      showFeedback("error", err?.response?.data?.message || "Failed to save news area.");
+    } finally {
+      setSavingArea(false);
+    }
+  };
 
   useEffect(() => {
     loadMasterDropdowns();
@@ -277,6 +332,77 @@ export default function AdminLocationsPage() {
         </div>
       )}
 
+      {activeTab === "newsArea" ? (
+        <div className="rounded-xl border border-rule bg-paper-card p-6 shadow-editorial space-y-6">
+          <div>
+            <h2 className="font-serif text-xl font-bold text-ink">
+              Default Homepage News Area
+            </h2>
+            <p className="mt-1 text-xs text-ink-muted">
+              Select a default State and up to 3 Districts for the homepage district section. Each selected district displays an equal number of stories (logged-in readers with personal preferences see their own selected districts).
+            </p>
+          </div>
+
+          <div className="max-w-sm">
+            <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-ink-secondary">
+              Select State
+            </label>
+            <select
+              value={areaStateId}
+              onChange={(e) => handleAreaStateChange(e.target.value)}
+              className="h-10 w-full rounded-lg border border-rule bg-paper px-3 text-sm text-ink focus:border-brand focus:outline-none"
+            >
+              <option value="">-- Select State --</option>
+              {allStates.map((st) => (
+                <option key={st._id} value={st._id}>
+                  {st.name}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          {areaDistricts.length > 0 && (
+            <div>
+              <div className="mb-2.5 flex items-center justify-between">
+                <label className="text-xs font-semibold uppercase tracking-wider text-ink-secondary">
+                  Select Districts (Max 3)
+                </label>
+                <span className="text-xs font-bold text-brand">
+                  {areaDistrictIds.length} / 3 selected
+                </span>
+              </div>
+              <div className="flex flex-wrap gap-2">
+                {areaDistricts.map((dist) => {
+                  const selected = areaDistrictIds.includes(dist._id);
+                  return (
+                    <button
+                      key={dist._id}
+                      type="button"
+                      onClick={() => toggleAreaDistrict(dist._id)}
+                      className={`rounded-full border px-3.5 py-1.5 text-xs font-semibold transition-colors ${
+                        selected
+                          ? "border-brand bg-brand text-white"
+                          : "border-rule bg-paper text-ink-secondary hover:border-brand"
+                      }`}
+                    >
+                      {dist.name}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
+          <button
+            type="button"
+            disabled={savingArea}
+            onClick={handleSaveNewsArea}
+            className="inline-flex items-center rounded-lg bg-brand px-5 py-2.5 text-sm font-bold text-white hover:bg-brand-hover disabled:opacity-60"
+          >
+            {savingArea ? "Saving..." : "Save Homepage News Area"}
+          </button>
+        </div>
+      ) : (
       <Table
         title="Address & Location Master Data"
         subtitle="Manage hierarchical States, Districts, and Sub-districts for news publishing"
@@ -330,6 +456,7 @@ export default function AdminLocationsPage() {
           </tr>
         ))}
       </Table>
+      )}
 
       {modalOpen && (
         <div
