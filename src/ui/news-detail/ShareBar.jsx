@@ -37,30 +37,30 @@ export default function ShareBar({ title, url }) {
         target="_blank"
         rel="noopener noreferrer"
         aria-label="Share on WhatsApp"
-        className="inline-flex h-8 items-center gap-1.5 rounded-md border border-rule bg-paper-card px-2.5 text-xs font-medium text-ink-secondary transition-colors hover:border-emerald-500 hover:text-emerald-600 [&_svg]:h-3.5 [&_svg]:w-3.5 [&_svg]:fill-current"
+        title="Share on WhatsApp"
+        className="inline-flex h-8 w-8 items-center justify-center rounded-md border border-rule bg-paper-card text-ink-secondary transition-colors hover:border-emerald-500 hover:text-emerald-600 [&_svg]:h-3.5 [&_svg]:w-3.5 [&_svg]:fill-current"
       >
         {whatsapp_icon}
-        <span>WhatsApp</span>
       </a>
       <a
         href={`https://twitter.com/intent/tweet?text=${encodedTitle}&url=${encodedUrl}`}
         target="_blank"
         rel="noopener noreferrer"
         aria-label="Share on X"
-        className="inline-flex h-8 items-center gap-1.5 rounded-md border border-rule bg-paper-card px-2.5 text-xs font-medium text-ink-secondary transition-colors hover:border-ink hover:text-ink [&_svg]:h-3.5 [&_svg]:w-3.5 [&_svg]:fill-current"
+        title="Share on X"
+        className="inline-flex h-8 w-8 items-center justify-center rounded-md border border-rule bg-paper-card text-ink-secondary transition-colors hover:border-ink hover:text-ink [&_svg]:h-3.5 [&_svg]:w-3.5 [&_svg]:fill-current"
       >
         {x_icon}
-        <span>X</span>
       </a>
       <a
         href={`https://www.facebook.com/sharer/sharer.php?u=${encodedUrl}`}
         target="_blank"
         rel="noopener noreferrer"
         aria-label="Share on Facebook"
-        className="inline-flex h-8 items-center gap-1.5 rounded-md border border-rule bg-paper-card px-2.5 text-xs font-medium text-ink-secondary transition-colors hover:border-blue-600 hover:text-blue-600 [&_svg]:h-3.5 [&_svg]:w-3.5 [&_svg]:fill-current"
+        title="Share on Facebook"
+        className="inline-flex h-8 w-8 items-center justify-center rounded-md border border-rule bg-paper-card text-ink-secondary transition-colors hover:border-blue-600 hover:text-blue-600 [&_svg]:h-3.5 [&_svg]:w-3.5 [&_svg]:fill-current"
       >
         {facebook_icon}
-        <span>Facebook</span>
       </a>
       <button
         type="button"
