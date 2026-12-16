@@ -125,7 +125,7 @@ export default function Landing({ data, listSlug = "local-news" }) {
       )}
 
       {/* Byline & Share */}
-      <div className="mt-6 flex flex-col justify-between gap-4 border-y border-rule py-4 sm:flex-row sm:items-center">
+      <div className="mt-6 flex flex-col justify-between gap-4 border-y border-rule py-4 md:flex-row md:items-center">
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-ink-muted sm:text-sm">
           {authorName && (
             <div className="inline-flex items-center gap-2 font-semibold text-ink">

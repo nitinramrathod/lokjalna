@@ -27,8 +27,8 @@ export default function ShareBar({ title, url }) {
   const encodedTitle = encodeURIComponent(title || "");
 
   return (
-    <div className="flex flex-wrap items-center gap-2">
-      <span className="mr-1 inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-ink-muted">
+    <div className="flex shrink-0 flex-nowrap items-center gap-2">
+      <span className="mr-1 inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap text-xs font-semibold uppercase tracking-wider text-ink-muted">
         <Share2 className="h-3.5 w-3.5" aria-hidden="true" />
         Share
       </span>
@@ -66,7 +66,7 @@ export default function ShareBar({ title, url }) {
         type="button"
         onClick={handleCopy}
         aria-label="Copy article link"
-        className="inline-flex h-8 items-center gap-1.5 rounded-md border border-rule bg-paper-card px-2.5 text-xs font-medium text-ink-secondary transition-colors hover:border-brand hover:text-brand"
+        className="inline-flex h-8 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-md border border-rule bg-paper-card px-2.5 text-xs font-medium text-ink-secondary transition-colors hover:border-brand hover:text-brand"
       >
         {copied ? (
           <>
