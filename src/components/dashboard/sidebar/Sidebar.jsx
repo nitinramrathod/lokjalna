@@ -21,6 +21,7 @@ import {
   UserCheck,
   AlertTriangle,
   History,
+  Sparkles,
 } from "lucide-react";
 import { clearToken, clearUser } from "@/utils/helper/localStorage";
 import { logoutUser } from "@/utils/services/auth.services";
@@ -56,6 +57,7 @@ export default function Sidebar({
 
   const navItems = [
     { label: "Dashboard", href: "/dashboard", icon: LayoutDashboard, show: true },
+    { label: "AI Content Generator", href: "/dashboard/ai-generator", icon: Sparkles, show: true },
     { label: "News", href: "/dashboard/news", icon: Newspaper, show: true },
     { label: "Articles", href: "/dashboard/articles", icon: FileText, show: true },
     { label: "Categories", href: "/dashboard/categories", icon: FolderKanban, show: isEditorial },
