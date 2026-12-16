@@ -1,17 +1,54 @@
 "use client";
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { ExternalLink, Menu, ChevronRight, User } from "lucide-react";
 import Sidebar from "./sidebar/Sidebar";
 import NotificationBell from "@/components/notifications/NotificationBell";
 import useAuth from "@/utils/helper/useAuth";
 
+const ADMIN_ONLY_PREFIXES = [
+  "/dashboard/locations",
+  "/dashboard/submissions",
+  "/dashboard/citizen",
+  "/dashboard/corrections",
+  "/dashboard/faqs",
+  "/dashboard/notifications",
+  "/dashboard/activity",
+  "/dashboard/users",
+];
+
+const EDITORIAL_PREFIXES = [
+  "/dashboard/categories",
+  "/dashboard/tags",
+];
+
 export default function LayoutWrapper({ children }) {
   const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const pathname = usePathname();
+  const router = useRouter();
   const user = useAuth();
+
+  useEffect(() => {
+    const role = user?.role;
+    if (!role || role === "admin") return;
+
+    const isAdminRoute = ADMIN_ONLY_PREFIXES.some(
+      (prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`)
+    );
+    if (isAdminRoute) {
+      router.replace("/dashboard");
+      return;
+    }
+
+    const isEditorialRoute = EDITORIAL_PREFIXES.some(
+      (prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`)
+    );
+    if (isEditorialRoute && role !== "editor") {
+      router.replace("/dashboard");
+    }
+  }, [user?.role, pathname, router]);
 
   const segments = pathname
     .split("/")

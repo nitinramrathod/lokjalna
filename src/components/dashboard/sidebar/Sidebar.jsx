@@ -61,13 +61,13 @@ export default function Sidebar({
     { label: "Categories", href: "/dashboard/categories", icon: FolderKanban, show: isEditorial },
     { label: "Tags", href: "/dashboard/tags", icon: Tags, show: isEditorial },
     { label: "Locations", href: "/dashboard/locations", icon: MapPin, show: isAdmin },
-    { label: "Submissions", href: "/dashboard/submissions", icon: Mail, show: isEditorial },
-    { label: "Citizen Desk", href: "/dashboard/citizen", icon: UserCheck, show: isEditorial },
-    { label: "Corrections", href: "/dashboard/corrections", icon: AlertTriangle, show: isEditorial },
+    { label: "Submissions", href: "/dashboard/submissions", icon: Mail, show: isAdmin },
+    { label: "Citizen Desk", href: "/dashboard/citizen", icon: UserCheck, show: isAdmin },
+    { label: "Corrections", href: "/dashboard/corrections", icon: AlertTriangle, show: isAdmin },
     { label: "FAQs", href: "/dashboard/faqs", icon: HelpCircle, show: isAdmin },
-    { label: "Push Alerts", href: "/dashboard/notifications", icon: Bell, show: isEditorial },
+    { label: "Push Alerts", href: "/dashboard/notifications", icon: Bell, show: isAdmin },
     { label: "Activity Logs", href: "/dashboard/activity", icon: History, show: isAdmin },
-    { label: "Users", href: "/dashboard/users", icon: Users, show: isEditorial },
+    { label: "Users", href: "/dashboard/users", icon: Users, show: isAdmin },
   ];
 
   const renderNavLinks = (isMobile = false) => (

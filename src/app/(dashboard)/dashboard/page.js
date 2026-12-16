@@ -94,7 +94,7 @@ export default function Dashboard() {
       href: null,
       tone: "bg-indigo-50 text-indigo-700 dark:bg-indigo-950/40 dark:text-indigo-300",
     },
-    ...(isEditorial
+    ...(isAdmin
       ? [
           {
             label: "Push Subscribers",
@@ -127,7 +127,7 @@ export default function Dashboard() {
       icon: Tags,
       href: isEditorial ? "/dashboard/tags" : null,
     },
-    ...(isEditorial
+    ...(isAdmin
       ? [
           {
             label: "Users & Team",
