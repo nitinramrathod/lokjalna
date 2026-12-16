@@ -6,6 +6,7 @@ import DeleteButton from "@/components/dashboard/common";
 import Offcanvas from "@/components/dashboard/offcanvas/Offcanvas";
 import Table from "@/components/dashboard/table/Table";
 import Badge from "@/components/ui/Badge";
+import useAuth from "@/utils/helper/useAuth";
 import { deleteUser, fetchUsers } from "@/utils/services/dashboard.services";
 
 const HEADER = [
@@ -21,6 +22,8 @@ const HEADER = [
 const LIMIT = 10;
 
 export default function UsersList() {
+  const currentUser = useAuth();
+  const isAdmin = currentUser?.role === "admin";
   const [data, setData] = useState([]);
   const [pagination, setPagination] = useState({ page: 1, limit: LIMIT, total: 0, pages: 1 });
   const [filters, setFilters] = useState({ search: "", role: "" });
@@ -117,14 +120,18 @@ export default function UsersList() {
         header={HEADER}
         columns={HEADER.length}
         noDataFound={!loading && data.length === 0}
-        addButton={{
-          text: "Add User",
-          onClick: () => {
-            setEditId(null);
-            setShow(true);
-          },
-          type: "button",
-        }}
+        addButton={
+          isAdmin
+            ? {
+                text: "Add User",
+                onClick: () => {
+                  setEditId(null);
+                  setShow(true);
+                },
+                type: "button",
+              }
+            : undefined
+        }
       >
         {data.map((item, index) => (
           <tr key={item?._id || index} className="hover:bg-paper/70">
@@ -153,16 +160,20 @@ export default function UsersList() {
             <td className="text-ink-secondary">{item?.email || "--"}</td>
             <td className="tabular-nums">{formatShortDate(item?.createdAt)}</td>
             <td>
-              <div className="flex items-center gap-2">
-                <button
-                  type="button"
-                  onClick={() => handleEdit(item?._id)}
-                  className="rounded-md border border-rule bg-paper px-2.5 py-1 text-xs font-medium text-ink-secondary hover:border-brand hover:text-brand"
-                >
-                  Edit
-                </button>
-                <DeleteButton onClick={() => handleDelete(item?._id)} />
-              </div>
+              {isAdmin ? (
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => handleEdit(item?._id)}
+                    className="rounded-md border border-rule bg-paper px-2.5 py-1 text-xs font-medium text-ink-secondary hover:border-brand hover:text-brand"
+                  >
+                    Edit
+                  </button>
+                  <DeleteButton onClick={() => handleDelete(item?._id)} />
+                </div>
+              ) : (
+                <span className="text-xs text-ink-muted">View only</span>
+              )}
             </td>
           </tr>
         ))}

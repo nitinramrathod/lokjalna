@@ -3,6 +3,7 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { Edit2, Search, Trash2, X } from "lucide-react";
 import Table from "@/components/dashboard/table/Table";
+import ConfirmModal from "@/components/ui/ConfirmModal";
 import {
   adminGetFaqs,
   createFaq,
@@ -37,6 +38,8 @@ export default function AdminFaqsPage() {
   const [editingId, setEditingId] = useState(null);
   const [form, setForm] = useState(EMPTY_FORM);
   const [saving, setSaving] = useState(false);
+  const [deleteTargetId, setDeleteTargetId] = useState(null);
+  const [deleting, setDeleting] = useState(false);
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
 
@@ -110,15 +113,23 @@ export default function AdminFaqsPage() {
     }
   };
 
-  const handleDelete = async (id) => {
-    if (!window.confirm("Delete this FAQ permanently?")) return;
+  const handleDelete = (id) => {
+    setDeleteTargetId(id);
+  };
+
+  const confirmDelete = async () => {
+    if (!deleteTargetId) return;
+    setDeleting(true);
     try {
-      await deleteFaq(id);
+      await deleteFaq(deleteTargetId);
+      setDeleteTargetId(null);
       await loadFaqs(pagination.page, filters);
       setSuccess("FAQ deleted.");
       setTimeout(() => setSuccess(""), 3000);
     } catch {
       setError("Failed to delete FAQ.");
+    } finally {
+      setDeleting(false);
     }
   };
 
@@ -326,6 +337,15 @@ export default function AdminFaqsPage() {
           </div>
         </div>
       )}
+      <ConfirmModal
+        open={Boolean(deleteTargetId)}
+        title="Delete FAQ"
+        message="Are you sure you want to delete this FAQ permanently?"
+        confirmLabel="Delete FAQ"
+        loading={deleting}
+        onConfirm={confirmDelete}
+        onCancel={() => setDeleteTargetId(null)}
+      />
     </div>
   );
 }

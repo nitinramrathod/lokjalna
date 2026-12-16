@@ -67,7 +67,7 @@ export default function Sidebar({
     { label: "FAQs", href: "/dashboard/faqs", icon: HelpCircle, show: isAdmin },
     { label: "Push Alerts", href: "/dashboard/notifications", icon: Bell, show: isEditorial },
     { label: "Activity Logs", href: "/dashboard/activity", icon: History, show: isAdmin },
-    { label: "Users", href: "/dashboard/users", icon: Users, show: isAdmin },
+    { label: "Users", href: "/dashboard/users", icon: Users, show: isEditorial },
   ];
 
   const renderNavLinks = (isMobile = false) => (

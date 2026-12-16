@@ -12,6 +12,7 @@ import {
   FileText,
   Flame,
   FolderKanban,
+  Heart,
   Mail,
   Newspaper,
   PlusCircle,
@@ -93,20 +94,24 @@ export default function Dashboard() {
       href: null,
       tone: "bg-indigo-50 text-indigo-700 dark:bg-indigo-950/40 dark:text-indigo-300",
     },
-    {
-      label: "Push Subscribers",
-      value: data?.totalPushSubscribers ?? 0,
-      icon: Bell,
-      href: isEditorial ? "/dashboard/notifications" : null,
-      tone: "bg-sky-50 text-sky-700 dark:bg-sky-950/40 dark:text-sky-300",
-    },
-    {
-      label: "Submissions",
-      value: data?.totalSubmissions ?? 0,
-      icon: Mail,
-      href: isEditorial ? "/dashboard/submissions" : null,
-      tone: "bg-purple-50 text-purple-700 dark:bg-purple-950/40 dark:text-purple-300",
-    },
+    ...(isEditorial
+      ? [
+          {
+            label: "Push Subscribers",
+            value: data?.totalPushSubscribers ?? 0,
+            icon: Bell,
+            href: "/dashboard/notifications",
+            tone: "bg-sky-50 text-sky-700 dark:bg-sky-950/40 dark:text-sky-300",
+          },
+          {
+            label: "Submissions",
+            value: data?.totalSubmissions ?? 0,
+            icon: Mail,
+            href: "/dashboard/submissions",
+            tone: "bg-purple-50 text-purple-700 dark:bg-purple-950/40 dark:text-purple-300",
+          },
+        ]
+      : []),
   ];
 
   const secondaryStats = [
@@ -122,16 +127,21 @@ export default function Dashboard() {
       icon: Tags,
       href: isEditorial ? "/dashboard/tags" : null,
     },
-    {
-      label: "Users & Team",
-      value: data?.totalUsers ?? 0,
-      icon: Users,
-      href: isAdmin ? "/dashboard/users" : null,
-    },
+    ...(isEditorial
+      ? [
+          {
+            label: "Users & Team",
+            value: data?.totalUsers ?? 0,
+            icon: Users,
+            href: "/dashboard/users",
+          },
+        ]
+      : []),
   ];
 
   const mostRead = data?.mostReadNews || [];
   const mostSaved = data?.mostSavedNews || [];
+  const mostLiked = data?.mostLikedNews || [];
 
   return (
     <div className="space-y-8">
@@ -243,8 +253,8 @@ export default function Dashboard() {
         })}
       </div>
 
-      {/* Most Read & Most Saved Leaderboards */}
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+      {/* Most Read, Most Saved & Most Liked Leaderboards */}
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
         {/* Most Read News */}
         <div className="rounded-2xl border border-rule bg-paper-card shadow-editorial overflow-hidden">
           <div className="flex items-center justify-between border-b border-rule px-6 py-4">
@@ -362,6 +372,69 @@ export default function Dashboard() {
                   <div className="inline-flex items-center gap-1.5 rounded-full bg-brand/10 px-2.5 py-1 text-xs font-semibold text-brand shrink-0">
                     <Bookmark className="h-3.5 w-3.5 fill-current" />
                     {item.saveCount ?? 0}
+                  </div>
+                </div>
+              ))
+            )}
+          </div>
+        </div>
+
+        {/* Most Liked News */}
+        <div className="rounded-2xl border border-rule bg-paper-card shadow-editorial overflow-hidden">
+          <div className="flex items-center justify-between border-b border-rule px-6 py-4">
+            <div className="flex items-center gap-2">
+              <Heart className="h-5 w-5 text-rose-500 fill-rose-500" />
+              <h2 className="font-serif text-lg font-bold text-ink">
+                Most Liked News
+              </h2>
+            </div>
+            <Link
+              href="/dashboard/news"
+              className="inline-flex items-center gap-1 text-xs font-semibold text-brand hover:underline"
+            >
+              View stories <ArrowRight className="h-3.5 w-3.5" />
+            </Link>
+          </div>
+
+          <div className="divide-y divide-rule/70 p-2">
+            {loading ? (
+              <div className="space-y-3 p-4">
+                {[1, 2, 3].map((i) => (
+                  <Skeleton key={i} className="h-12 w-full" />
+                ))}
+              </div>
+            ) : mostLiked.length === 0 ? (
+              <p className="p-8 text-center text-sm text-ink-muted">
+                No reader likes recorded yet.
+              </p>
+            ) : (
+              mostLiked.map((item, idx) => (
+                <div
+                  key={item._id}
+                  className="flex items-center justify-between gap-4 rounded-xl px-4 py-3 hover:bg-paper-subtle/60 transition-colors"
+                >
+                  <div className="flex items-start gap-3 min-w-0">
+                    <span className="font-serif text-xl font-bold text-rose-500/60 w-6 shrink-0">
+                      {String(idx + 1).padStart(2, "0")}
+                    </span>
+                    <div className="min-w-0">
+                      <Link
+                        href={`/dashboard/${
+                          item.type === "article" ? "articles" : "news"
+                        }/${item._id}`}
+                        className="font-semibold text-sm text-ink hover:text-brand line-clamp-1"
+                      >
+                        {item.name}
+                      </Link>
+                      <span className="text-[11px] text-ink-muted">
+                        {item.category?.name || "News"} &middot;{" "}
+                        {item.views ?? 0} views
+                      </span>
+                    </div>
+                  </div>
+                  <div className="inline-flex items-center gap-1.5 rounded-full bg-rose-500/10 px-2.5 py-1 text-xs font-semibold text-rose-600 dark:text-rose-400 shrink-0">
+                    <Heart className="h-3.5 w-3.5 fill-current" />
+                    {item.likesCount ?? 0}
                   </div>
                 </div>
               ))

@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { ExternalLink, Menu, ChevronRight, User } from "lucide-react";
 import Sidebar from "./sidebar/Sidebar";
+import NotificationBell from "@/components/notifications/NotificationBell";
 import useAuth from "@/utils/helper/useAuth";
 
 export default function LayoutWrapper({ children }) {
@@ -64,6 +65,7 @@ export default function LayoutWrapper({ children }) {
           </div>
 
           <div className="flex items-center gap-2.5 shrink-0">
+            <NotificationBell />
             <Link
               href="/profile"
               className="hidden items-center gap-1.5 rounded-md border border-rule bg-paper-subtle px-3 py-1.5 text-xs font-semibold text-ink-secondary transition-colors hover:border-brand hover:text-brand sm:inline-flex"

@@ -54,9 +54,11 @@ async function adminGetArticles(params = {}) {
 }
 
 async function getSingleNews(slug) {
+  const token = typeof window !== "undefined" ? getToken() : null;
   const response = await fetch(`${BASE_URL_V1}/news/${slug}`, {
     method: "GET",
     cache: "no-store",
+    headers: token ? { Authorization: `Bearer ${token}` } : {},
   });
 
   if (!response.ok) {

@@ -3,6 +3,7 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { MapPin, Search, Trash2, X } from "lucide-react";
 import Table from "@/components/dashboard/table/Table";
+import ConfirmModal from "@/components/ui/ConfirmModal";
 import {
   createDistrict,
   createState,
@@ -47,6 +48,8 @@ export default function AdminLocationsPage() {
   const [modalDistricts, setModalDistricts] = useState([]);
   const [saving, setSaving] = useState(false);
   const [feedback, setFeedback] = useState({ type: "", message: "" });
+  const [deleteTargetId, setDeleteTargetId] = useState(null);
+  const [deleting, setDeleting] = useState(false);
 
   // Default Homepage News Area (Admin)
   const [areaStateId, setAreaStateId] = useState("");
@@ -203,18 +206,26 @@ export default function AdminLocationsPage() {
     }
   };
 
-  const handleDelete = async (id) => {
-    if (!window.confirm("Delete this location?")) return;
-    try {
-      if (activeTab === "states") await deleteState(id);
-      else if (activeTab === "districts") await deleteDistrict(id);
-      else await deleteSubDistrict(id);
+  const handleDelete = (id) => {
+    setDeleteTargetId(id);
+  };
 
+  const confirmDelete = async () => {
+    if (!deleteTargetId) return;
+    setDeleting(true);
+    try {
+      if (activeTab === "states") await deleteState(deleteTargetId);
+      else if (activeTab === "districts") await deleteDistrict(deleteTargetId);
+      else await deleteSubDistrict(deleteTargetId);
+
+      setDeleteTargetId(null);
       await loadMasterDropdowns();
       await loadRows(pagination.page);
       showFeedback("success", "Location deleted.");
     } catch (err) {
       showFeedback("error", err?.response?.data?.message || "Could not delete location.");
+    } finally {
+      setDeleting(false);
     }
   };
 
@@ -570,6 +581,15 @@ export default function AdminLocationsPage() {
           </div>
         </div>
       )}
+      <ConfirmModal
+        open={Boolean(deleteTargetId)}
+        title="Delete Location"
+        message="Are you sure you want to delete this location?"
+        confirmLabel="Delete"
+        loading={deleting}
+        onConfirm={confirmDelete}
+        onCancel={() => setDeleteTargetId(null)}
+      />
     </div>
   );
 }

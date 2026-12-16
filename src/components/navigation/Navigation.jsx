@@ -19,6 +19,7 @@ import {
 } from "lucide-react";
 import Container from "@/components/ui/Container";
 import ThemeToggle from "@/components/theme/ThemeToggle";
+import NotificationBell from "@/components/notifications/NotificationBell";
 import { useLanguage } from "@/context/LanguageContext";
 import navigationLinks, {
   primaryNewsLinks,
@@ -269,7 +270,9 @@ export default function Navigation() {
           </form>
 
           {user?.initial ? (
-            <Link
+            <>
+              <NotificationBell />
+              <Link
               href={
                 ["admin", "editor", "writer", "publisher"].includes(user.role)
                   ? "/dashboard"
@@ -293,6 +296,7 @@ export default function Navigation() {
                 user.initial
               )}
             </Link>
+            </>
           ) : (
             <Link
               href="/login"

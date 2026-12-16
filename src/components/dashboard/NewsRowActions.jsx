@@ -3,6 +3,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import Link from "next/link";
+import ConfirmModal from "@/components/ui/ConfirmModal";
 import {
   CheckCircle2,
   Edit2,
@@ -26,6 +27,7 @@ export default function NewsRowActions({
 }) {
   const [open, setOpen] = useState(false);
   const [coords, setCoords] = useState({ top: 0, left: 0 });
+  const [confirmDeleteOpen, setConfirmDeleteOpen] = useState(false);
   const buttonRef = useRef(null);
   const menuRef = useRef(null);
 
@@ -160,9 +162,7 @@ export default function NewsRowActions({
             type="button"
             onClick={() => {
               setOpen(false);
-              if (window.confirm("Delete this story permanently?")) {
-                onDelete?.(item._id);
-              }
+              setConfirmDeleteOpen(true);
             }}
             className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-xs font-medium text-red-600 hover:bg-red-50 dark:hover:bg-red-950/30"
           >
@@ -190,6 +190,18 @@ export default function NewsRowActions({
       {typeof document !== "undefined" && menuContent
         ? createPortal(menuContent, document.body)
         : null}
+
+      <ConfirmModal
+        open={confirmDeleteOpen}
+        title="Delete Story"
+        message="Are you sure you want to delete this story permanently? This action cannot be undone."
+        confirmLabel="Delete Story"
+        onConfirm={() => {
+          setConfirmDeleteOpen(false);
+          onDelete?.(item._id);
+        }}
+        onCancel={() => setConfirmDeleteOpen(false)}
+      />
     </div>
   );
 }

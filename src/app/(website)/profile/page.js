@@ -24,6 +24,7 @@ import Container from "@/components/ui/Container";
 import AvatarUploadModal from "@/components/profile/AvatarUploadModal";
 import ProfileSkeleton from "@/components/profile/ProfileSkeleton";
 import SignOutModal from "@/components/auth/SignOutModal";
+import ConfirmModal from "@/components/ui/ConfirmModal";
 import {
   getBookmarks,
   getReaderProfile,
@@ -55,6 +56,8 @@ export default function ReaderProfilePage() {
   const [avatarModalOpen, setAvatarModalOpen] = useState(false);
   const [signOutOpen, setSignOutOpen] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
+  const [deleteAccOpen, setDeleteAccOpen] = useState(false);
+  const [deletingAcc, setDeletingAcc] = useState(false);
   const [avatarFailed, setAvatarFailed] = useState(false);
   const [feedback, setFeedback] = useState({ type: "", message: "" });
 
@@ -306,20 +309,21 @@ export default function ReaderProfilePage() {
     router.push("/");
   };
 
-  const handleDeleteAccount = async () => {
-    if (
-      !window.confirm(
-        "Are you sure you want to permanently delete your reader account and saved bookmarks?"
-      )
-    ) {
-      return;
-    }
+  const handleDeleteAccount = () => {
+    setDeleteAccOpen(true);
+  };
+
+  const confirmDeleteAccount = async () => {
+    setDeletingAcc(true);
     try {
       await deleteReaderAccount();
       await logoutUser();
       router.push("/");
     } catch {
       showFeedback("error", "Failed to delete account.");
+      setDeleteAccOpen(false);
+    } finally {
+      setDeletingAcc(false);
     }
   };
 
@@ -867,6 +871,16 @@ export default function ReaderProfilePage() {
         loading={signingOut}
         onClose={() => setSignOutOpen(false)}
         onConfirm={confirmLogout}
+      />
+
+      <ConfirmModal
+        open={deleteAccOpen}
+        title="Delete Reader Account"
+        message="Are you sure you want to permanently delete your reader account and all saved bookmarks? This cannot be undone."
+        confirmLabel="Delete Account"
+        loading={deletingAcc}
+        onConfirm={confirmDeleteAccount}
+        onCancel={() => setDeleteAccOpen(false)}
       />
     </div>
   );

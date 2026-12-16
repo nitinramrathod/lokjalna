@@ -1,5 +1,6 @@
 "use client";
 import React, { useEffect, useRef, useState } from "react";
+import { AlertCircle } from "lucide-react";
 import Input from "@/components/form/Input";
 import ImageInput from "@/components/form/ImageInput";
 import SingleSelect from "@/components/form/SingleSelect";
@@ -19,8 +20,9 @@ const USER_ROLES = [
 ];
 
 export default function AddUser({ callback, id, handleClose }) {
-  const [data, setData] = useState({});
+  const [data, setData] = useState({ role: USER_ROLES[2] });
   const [errors, setErrors] = useState({});
+  const [formError, setFormError] = useState("");
   const [loading, setLoading] = useState(false);
   const fileInputRef = useRef(null);
 
@@ -48,8 +50,25 @@ export default function AddUser({ callback, id, handleClose }) {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    setLoading(true);
+    if (loading) return;
     setErrors({});
+    setFormError("");
+
+    const clientErrors = {};
+    if (!data?.name?.trim()) clientErrors.name = "Full name is required.";
+    if (!data?.email?.trim()) clientErrors.email = "Email address is required.";
+    if (!id && (!data?.password || data.password.length < 6)) {
+      clientErrors.password = "Password must be at least 6 characters.";
+    }
+    if (!data?.role?.value) clientErrors.role = "Please select a role.";
+
+    if (Object.keys(clientErrors).length > 0) {
+      setErrors(clientErrors);
+      setFormError(Object.values(clientErrors)[0]);
+      return;
+    }
+
+    setLoading(true);
 
     const formData = new FormData();
     for (const [key, value] of Object.entries(data)) {
@@ -76,7 +95,12 @@ export default function AddUser({ callback, id, handleClose }) {
     } catch (err) {
       const apiErrors = err?.response?.data?.errors || {};
       setErrors(apiErrors);
-      console.error("Error saving user:", err);
+      const firstFieldError = Object.values(apiErrors)[0];
+      setFormError(
+        firstFieldError ||
+          err?.response?.data?.message ||
+          "Failed to save user. Please check the fields and try again."
+      );
     } finally {
       setLoading(false);
     }
@@ -88,6 +112,15 @@ export default function AddUser({ callback, id, handleClose }) {
 
   return (
     <form onSubmit={handleSubmit} className="space-y-4">
+      {formError && (
+        <div
+          role="alert"
+          className="flex items-center gap-2 rounded-lg border border-red-200 bg-red-50 px-3 py-2.5 text-xs font-medium text-red-700 dark:border-red-800 dark:bg-red-950/40 dark:text-red-300"
+        >
+          <AlertCircle className="h-4 w-4 shrink-0" />
+          <span>{formError}</span>
+        </div>
+      )}
       <ImageInput
         innerRef={fileInputRef}
         id="user-image"
