@@ -11,9 +11,8 @@ export const metadata = {
 
 export default function AdminLayout({ children }) {
   return (
-    <>
-      <Auth />
+    <Auth>
       <LayoutWrapper>{children}</LayoutWrapper>
-    </>
+    </Auth>
   );
 }
