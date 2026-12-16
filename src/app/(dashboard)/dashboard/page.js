@@ -18,7 +18,6 @@ import {
   PlusCircle,
   Radio,
   Tags,
-  User,
   Users,
 } from "lucide-react";
 import { fetchStats } from "@/utils/services/dashboard.services";
@@ -158,13 +157,6 @@ export default function Dashboard() {
         </div>
 
         <div className="flex flex-wrap items-center gap-2.5">
-          <Link
-            href="/profile"
-            className="inline-flex h-10 items-center gap-2 rounded-lg border border-rule bg-paper-card px-4 text-sm font-semibold text-ink transition-colors hover:border-brand hover:text-brand"
-          >
-            <User className="h-4 w-4 text-brand" aria-hidden="true" />
-            Reader Dashboard
-          </Link>
           <Link
             href="/dashboard/news/add"
             className="inline-flex h-10 items-center gap-2 rounded-lg bg-brand px-4 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-brand-hover"
