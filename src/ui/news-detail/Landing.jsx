@@ -1,8 +1,9 @@
 import React from "react";
 import Link from "next/link";
 import Image from "next/image";
-import { ArrowLeft, Calendar, ChevronRight, Clock, MapPin, User } from "lucide-react";
+import { ArrowLeft, ArrowRight, Calendar, ChevronRight, Clock, MapPin } from "lucide-react";
 import Badge from "@/components/ui/Badge";
+import AuthorAvatar from "@/components/news/AuthorAvatar";
 import ArticleEngagementBar from "@/components/news/ArticleEngagementBar";
 import ArticleViewTracker from "./ArticleViewTracker";
 import ShareBar from "./ShareBar";
@@ -127,8 +128,12 @@ export default function Landing({ data, listSlug = "local-news" }) {
       <div className="mt-6 flex flex-col justify-between gap-4 border-y border-rule py-4 sm:flex-row sm:items-center">
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-ink-muted sm:text-sm">
           {authorName && (
-            <div className="inline-flex items-center gap-1.5 font-semibold text-ink">
-              <User className="h-4 w-4 text-brand" aria-hidden="true" />
+            <div className="inline-flex items-center gap-2 font-semibold text-ink">
+              <AuthorAvatar
+                name={authorName}
+                image={data?.publisher?.image}
+                size="sm"
+              />
               {authorHref ? (
                 <Link href={authorHref} className="hover:text-brand hover:underline">
                   {authorName}
@@ -211,6 +216,71 @@ export default function Landing({ data, listSlug = "local-news" }) {
                 #{item?.name}
               </Link>
             ))}
+          </div>
+        )}
+
+        {/* Author / Reporter Card */}
+        {authorName && (
+          <div className="mt-10 rounded-2xl border border-rule bg-paper-card p-5 shadow-editorial sm:p-6">
+            <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+              <div className="flex items-start gap-4">
+                {authorHref ? (
+                  <Link href={authorHref} className="shrink-0">
+                    <AuthorAvatar
+                      name={authorName}
+                      image={data?.publisher?.image}
+                      size="lg"
+                      className="transition-transform hover:scale-105 hover:border-brand"
+                    />
+                  </Link>
+                ) : (
+                  <AuthorAvatar
+                    name={authorName}
+                    image={data?.publisher?.image}
+                    size="lg"
+                  />
+                )}
+                <div className="min-w-0">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="text-[11px] font-bold uppercase tracking-wider text-brand">
+                      Reported By
+                    </span>
+                    {data?.publisher?.role && (
+                      <Badge tone="neutral" className="capitalize">
+                        {data.publisher.role === "publisher" ? "Writer" : data.publisher.role}
+                      </Badge>
+                    )}
+                  </div>
+                  {authorHref ? (
+                    <Link
+                      href={authorHref}
+                      className="mt-1 block font-serif text-lg font-bold text-ink transition-colors hover:text-brand"
+                    >
+                      {authorName}
+                    </Link>
+                  ) : (
+                    <h3 className="mt-1 font-serif text-lg font-bold text-ink">
+                      {authorName}
+                    </h3>
+                  )}
+                  {data?.publisher?.bio && (
+                    <p className="mt-1.5 line-clamp-2 text-sm leading-relaxed text-ink-secondary">
+                      {data.publisher.bio}
+                    </p>
+                  )}
+                </div>
+              </div>
+
+              {authorHref && (
+                <Link
+                  href={authorHref}
+                  className="inline-flex shrink-0 items-center gap-1.5 self-start rounded-lg border border-rule bg-paper-subtle px-3.5 py-2 text-xs font-semibold text-brand transition-colors hover:border-brand hover:bg-brand hover:text-white sm:self-center"
+                >
+                  <span>View all news &amp; articles</span>
+                  <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                </Link>
+              )}
+            </div>
           </div>
         )}
 

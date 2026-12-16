@@ -10,10 +10,18 @@ export default function NewsListFilters({
   categories = [],
   selectedDistrictId = "",
   selectedCategoryId = "",
+  authorId = "",
+  authorName = "",
   sort = "latest",
 }) {
   const showDistricts = listSlug === "districts" || districts.length > 0;
   const showCategories = listSlug === "category" || categories.length > 0;
+  const baseQuery = {
+    ...(authorId ? { author_id: authorId } : {}),
+    ...(authorName ? { name: authorName } : {}),
+    ...(selectedDistrictId ? { districtId: selectedDistrictId } : {}),
+    ...(selectedCategoryId ? { categoryId: selectedCategoryId } : {}),
+  };
 
   return (
     <div className="space-y-4">
@@ -22,8 +30,7 @@ export default function NewsListFilters({
         <div className="inline-flex items-center rounded-xl border border-rule bg-paper-card p-1">
           <Link
             href={`/news/${encodeURIComponent(listSlug)}?${new URLSearchParams({
-              ...(selectedDistrictId ? { districtId: selectedDistrictId } : {}),
-              ...(selectedCategoryId ? { categoryId: selectedCategoryId } : {}),
+              ...baseQuery,
               sort: "latest",
             }).toString()}`}
             className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors ${
@@ -36,8 +43,7 @@ export default function NewsListFilters({
           </Link>
           <Link
             href={`/news/${encodeURIComponent(listSlug)}?${new URLSearchParams({
-              ...(selectedDistrictId ? { districtId: selectedDistrictId } : {}),
-              ...(selectedCategoryId ? { categoryId: selectedCategoryId } : {}),
+              ...baseQuery,
               sort: "popular",
             }).toString()}`}
             className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors ${

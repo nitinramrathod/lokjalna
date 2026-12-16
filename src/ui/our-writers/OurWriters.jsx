@@ -7,8 +7,7 @@ import { motion } from "framer-motion";
 import { ArrowRight, PenTool } from "lucide-react";
 import Container from "@/components/ui/Container";
 import Badge from "@/components/ui/Badge";
-
-const AVATAR_FALLBACK = "/images/placeholders/avtar-placeholder.png";
+import AuthorAvatar from "@/components/news/AuthorAvatar";
 
 const containerVariants = {
   hidden: { opacity: 0 },
@@ -122,19 +121,43 @@ export default function OurWriters({ data = [] }) {
                   className="group flex flex-col rounded-2xl border border-rule bg-paper-card p-6 shadow-editorial transition-shadow duration-300 hover:border-brand/40 hover:shadow-editorial-md"
                 >
                   <div className="flex items-center gap-4">
-                    <div className="relative h-16 w-16 shrink-0 overflow-hidden rounded-full border-2 border-rule bg-paper-subtle transition-all duration-300 group-hover:border-brand group-hover:scale-105">
-                      <Image
-                        src={writer?.image || AVATAR_FALLBACK}
-                        alt={writer?.name || "Writer"}
-                        fill
-                        sizes="64px"
-                        className="object-cover"
+                    {writer?._id ? (
+                      <Link
+                        href={`/news/author-news?author_id=${writer._id}&name=${encodeURIComponent(
+                          writer.name || ""
+                        )}`}
+                        className="shrink-0"
+                      >
+                        <AuthorAvatar
+                          name={writer?.name}
+                          image={writer?.image}
+                          size="lg"
+                          className="transition-all duration-300 group-hover:scale-105 group-hover:border-brand"
+                        />
+                      </Link>
+                    ) : (
+                      <AuthorAvatar
+                        name={writer?.name}
+                        image={writer?.image}
+                        size="lg"
+                        className="transition-all duration-300 group-hover:scale-105 group-hover:border-brand"
                       />
-                    </div>
+                    )}
                     <div className="min-w-0">
-                      <h3 className="truncate font-serif text-lg font-bold text-ink group-hover:text-brand transition-colors">
-                        {writer?.name || "Journalist"}
-                      </h3>
+                      {writer?._id ? (
+                        <Link
+                          href={`/news/author-news?author_id=${writer._id}&name=${encodeURIComponent(
+                            writer.name || ""
+                          )}`}
+                          className="block truncate font-serif text-lg font-bold text-ink transition-colors group-hover:text-brand"
+                        >
+                          {writer?.name || "Journalist"}
+                        </Link>
+                      ) : (
+                        <h3 className="truncate font-serif text-lg font-bold text-ink transition-colors group-hover:text-brand">
+                          {writer?.name || "Journalist"}
+                        </h3>
+                      )}
                       <Badge tone="neutral" className="mt-1 capitalize">
                         {writer?.role === "publisher" ? "Writer" : writer?.role || "Contributor"}
                       </Badge>
@@ -156,7 +179,7 @@ export default function OurWriters({ data = [] }) {
                         className="inline-flex items-center gap-1.5 text-sm font-semibold text-brand hover:underline"
                       >
                         <PenTool className="h-3.5 w-3.5" aria-hidden="true" />
-                        <span>View published stories</span>
+                        <span>View news &amp; articles</span>
                         <ArrowRight
                           className="h-3.5 w-3.5 transition-transform duration-200 group-hover:translate-x-1"
                           aria-hidden="true"
