@@ -59,7 +59,7 @@ export default function NewsList() {
     async (pageNum = 1, activeFilters = filters) => {
       setLoading(true);
       try {
-        const params = { page: pageNum, limit: LIMIT };
+        const params = { page: pageNum, limit: LIMIT, type: "news" };
         if (activeFilters.name) params.name = activeFilters.name;
         if (activeFilters.status) params.status = activeFilters.status;
         if (activeFilters.category) params.category = activeFilters.category;
