@@ -53,8 +53,8 @@ async function adminGetArticles(params = {}) {
   });
 }
 
-async function getSingleNews(slug) {
-  const token = typeof window !== "undefined" ? getToken() : null;
+async function getSingleNews(slug, serverToken = null) {
+  const token = serverToken || (typeof window !== "undefined" ? getToken() : null);
   const response = await fetch(`${BASE_URL_V1}/news/${slug}`, {
     method: "GET",
     cache: "no-store",

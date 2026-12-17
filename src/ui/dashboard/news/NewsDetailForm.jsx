@@ -20,50 +20,74 @@ import {
   getSubDistricts,
 } from "@/utils/services/location.services";
 import { PLACEMENT_SECTIONS } from "@/utils/constants/placements.constant";
-import { postNews, updateNews } from "@/utils/services/news.services";
+import { getSingleNews, postNews, updateNews } from "@/utils/services/news.services";
 
 const COUNTRY_OPTIONS = [
   { label: "India", value: "India" },
   { label: "Other", value: "Other" },
 ];
 
-export default function NewsDetailForm({ defaultData = null }) {
+const formatDefaultData = (raw) => {
+  if (!raw) {
+    return {
+      country: { label: "India", value: "India" },
+      isBreaking: false,
+      isFeatured: false,
+      placements: [],
+    };
+  }
+  const parsedDate = raw.publish_date ? new Date(raw.publish_date) : null;
+  const formattedDate =
+    parsedDate && !isNaN(parsedDate.getTime())
+      ? parsedDate.toISOString().split("T")[0]
+      : raw.publish_date || "";
+
+  return {
+    ...raw,
+    publish_date: formattedDate,
+    tags: transformToOptions(raw?.tags),
+    category: transformToOptions(raw?.category),
+    country: raw?.country
+      ? { label: raw.country, value: raw.country }
+      : { label: "India", value: "India" },
+    state: transformToOptions(raw?.state),
+    district: transformToOptions(raw?.district),
+    subDistrict: transformToOptions(raw?.subDistrict),
+    isBreaking: Boolean(raw?.isBreaking),
+    isFeatured: Boolean(raw?.isFeatured),
+    placements: Array.isArray(raw?.placements) ? raw.placements : [],
+  };
+};
+
+export default function NewsDetailForm({ defaultData = null, editId = null }) {
   const pathname = usePathname();
   const router = useRouter();
   const isArticleRoute = pathname?.includes("/dashboard/articles");
+
+  const [data, setData] = useState(() => formatDefaultData(defaultData));
   const resolvedType =
-    (typeof defaultData?.type === "string"
-      ? defaultData.type
-      : defaultData?.type?.value) || (isArticleRoute ? "article" : "news");
-
-  const formattedData = defaultData
-    ? {
-        ...defaultData,
-        tags: transformToOptions(defaultData?.tags),
-        category: transformToOptions(defaultData?.category),
-        country: defaultData?.country
-          ? { label: defaultData.country, value: defaultData.country }
-          : { label: "India", value: "India" },
-        state: transformToOptions(defaultData?.state),
-        district: transformToOptions(defaultData?.district),
-        subDistrict: transformToOptions(defaultData?.subDistrict),
-        isBreaking: Boolean(defaultData?.isBreaking),
-        isFeatured: Boolean(defaultData?.isFeatured),
-        placements: Array.isArray(defaultData?.placements) ? defaultData.placements : [],
-      }
-    : {
-        country: { label: "India", value: "India" },
-        isBreaking: false,
-        isFeatured: false,
-        placements: [],
-      };
-
-  const [data, setData] = useState(formattedData);
+    (typeof data?.type === "string" ? data.type : data?.type?.value) ||
+    (isArticleRoute ? "article" : "news");
   const fileInputRef = useRef(null);
   const [errors, setErrors] = useState({});
   const [formError, setFormError] = useState("");
   const [successMessage, setSuccessMessage] = useState("");
   const [loading, setLoading] = useState(false);
+
+  useEffect(() => {
+    if (defaultData || !editId) return;
+    let active = true;
+    getSingleNews(editId)
+      .then((res) => {
+        if (active && res?.data) {
+          setData(formatDefaultData(res.data));
+        }
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [defaultData, editId]);
 
   const [dropdownOptions, setDropdownOptions] = useState({
     categories: [],
@@ -73,7 +97,7 @@ export default function NewsDetailForm({ defaultData = null }) {
     subDistricts: [],
   });
 
-  const saveNews = defaultData?._id ? updateNews : postNews;
+  const saveNews = data?._id ? updateNews : postNews;
   const backHref = isArticleRoute ? "/dashboard/articles" : "/dashboard/news";
 
   const plainBodyLength = String(data?.long_description || "")
@@ -115,7 +139,23 @@ export default function NewsDetailForm({ defaultData = null }) {
           "isBreaking",
           "isFeatured",
           "placements",
-        ].includes(key)
+          "_id",
+          "__v",
+          "createdAt",
+          "updatedAt",
+          "slug",
+          "views",
+          "likesCount",
+          "reviewedBy",
+          "generatedBy",
+          "sourceUrls",
+          "entities",
+          "relatedArticles",
+          "aiGenerated",
+          "aiPrompt",
+          "rejectionReason",
+          "researchNotes",
+        ].includes(key) && typeof value !== "object"
       ) {
         formData.append(key, value);
       }
@@ -157,10 +197,10 @@ export default function NewsDetailForm({ defaultData = null }) {
     }
 
     try {
-      const res = await saveNews(formData, defaultData?._id);
+      const res = await saveNews(formData, data?._id);
       setSuccessMessage(
         res?.data?.message ||
-          (defaultData?._id ? "News updated successfully!" : "News created successfully!")
+          (data?._id ? "News updated successfully!" : "News created successfully!")
       );
       setTimeout(() => {
         router.push(backHref);

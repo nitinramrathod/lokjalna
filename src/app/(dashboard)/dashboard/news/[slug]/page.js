@@ -1,13 +1,16 @@
+import React from "react";
+import { cookies } from "next/headers";
 import NewsDetailForm from "@/ui/dashboard/news/NewsDetailForm";
 import { getSingleNews } from "@/utils/services/news.services";
-import React from "react";
 
 export default async function NewsDetail({ params }) {
   const { slug } = await params;
   let data = null;
 
   try {
-    const res = await getSingleNews(slug);
+    const cookieStore = await cookies();
+    const token = cookieStore.get("lokjyot_token")?.value || null;
+    const res = await getSingleNews(slug, token);
     const raw = res?.data;
     if (raw) {
       const parsedDate = raw.publish_date ? new Date(raw.publish_date) : null;
@@ -21,5 +24,5 @@ export default async function NewsDetail({ params }) {
     console.error("Error loading news detail:", error);
   }
 
-  return <NewsDetailForm defaultData={data} />;
+  return <NewsDetailForm defaultData={data} editId={slug} />;
 }

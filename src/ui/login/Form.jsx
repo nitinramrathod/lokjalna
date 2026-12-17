@@ -24,11 +24,15 @@ export default function LoginForm() {
       const data = await loginUser({ email, password });
       router.push(getRoleRedirectPath(data?.user?.role));
     } catch (err) {
-      setError(
-        err?.response?.data?.message ||
-          err?.response?.data?.error ||
-          "Invalid email or password."
-      );
+      const status = err?.response?.status;
+      const serverMsg = err?.response?.data?.message || err?.response?.data?.error;
+      if (serverMsg) {
+        setError(serverMsg);
+      } else if (!err?.response || status === 404) {
+        setError("Cannot reach the API server. Please check NEXT_PUBLIC_API_URL.");
+      } else {
+        setError("Invalid email or password.");
+      }
     } finally {
       setLoading(false);
     }

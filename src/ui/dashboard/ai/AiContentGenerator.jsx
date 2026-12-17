@@ -60,6 +60,7 @@ export default function AiContentGenerator() {
   const role = user?.role === "publisher" ? "writer" : user?.role || "writer";
 
   const [contentType, setContentType] = useState("news");
+  const [language, setLanguage] = useState("Marathi");
   const [description, setDescription] = useState("");
   const [count, setCount] = useState(3);
 
@@ -140,6 +141,7 @@ export default function AiContentGenerator() {
           contentType,
           description: trimmedDesc,
           count: numCount,
+          language,
         });
         currentResearch = res?.data || null;
         setResearchData(currentResearch);
@@ -154,6 +156,7 @@ export default function AiContentGenerator() {
         contentType,
         description: trimmedDesc,
         count: numCount,
+        language,
         researchContext: currentResearch,
       });
 
@@ -296,7 +299,7 @@ export default function AiContentGenerator() {
       >
         <div className="grid gap-5 sm:grid-cols-12">
           {/* Content Type */}
-          <div className="sm:col-span-4">
+          <div className="sm:col-span-3">
             <label
               htmlFor="ai-content-type"
               className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-ink-secondary"
@@ -318,13 +321,34 @@ export default function AiContentGenerator() {
             </select>
           </div>
 
-          {/* Quantity */}
+          {/* Language */}
           <div className="sm:col-span-3">
+            <label
+              htmlFor="ai-language"
+              className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-ink-secondary"
+            >
+              Output Language
+            </label>
+            <select
+              id="ai-language"
+              value={language}
+              disabled={isBusy}
+              onChange={(e) => setLanguage(e.target.value)}
+              className="h-11 w-full rounded-lg border border-rule bg-paper px-3.5 text-sm font-medium text-ink focus:border-brand focus:outline-none disabled:opacity-60"
+            >
+              <option value="Marathi">Marathi (मराठी)</option>
+              <option value="English">English</option>
+              <option value="Marathi + English">Marathi + English</option>
+            </select>
+          </div>
+
+          {/* Quantity */}
+          <div className="sm:col-span-2">
             <label
               htmlFor="ai-quantity"
               className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-ink-secondary"
             >
-              Quantity (Max {maxLimit})
+              Qty (Max {maxLimit})
             </label>
             <input
               id="ai-quantity"
@@ -339,7 +363,7 @@ export default function AiContentGenerator() {
           </div>
 
           {/* Submit */}
-          <div className="flex items-end sm:col-span-5">
+          <div className="flex items-end sm:col-span-4">
             <Button
               type="submit"
               disabled={isBusy}
