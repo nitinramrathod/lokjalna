@@ -1,6 +1,7 @@
 "use client";
 import React, { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
+import Image from "next/image";
 import { Bookmark, Eye, Heart, Search } from "lucide-react";
 import Table from "@/components/dashboard/table/Table";
 import Badge from "@/components/ui/Badge";
@@ -226,13 +227,14 @@ export default function ArticlesList() {
           <td>
             <Link
               href={`/dashboard/articles/${item?._id}`}
-              className="block h-9 w-12 overflow-hidden rounded border border-rule bg-paper"
+              className="relative block h-9 w-12 overflow-hidden rounded border border-rule bg-paper"
             >
-              <img
+              <Image
                 src={item?.image || "/images/placeholders/card-placeholder.png"}
                 alt={item?.name || "Article thumbnail"}
-                className="h-full w-full object-cover"
-                loading="lazy"
+                fill
+                sizes="48px"
+                className="object-cover"
               />
             </Link>
           </td>

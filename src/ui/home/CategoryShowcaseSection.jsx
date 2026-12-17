@@ -1,5 +1,6 @@
 import React from "react";
 import Link from "next/link";
+import Image from "next/image";
 import Container from "@/components/ui/Container";
 import { getArticleUrl } from "@/components/news/NewsCard";
 
@@ -42,12 +43,14 @@ export default function CategoryShowcaseSection({ categoryGroups = [] }) {
                     {items[0].image && (
                       <Link
                         href={getArticleUrl(items[0])}
-                        className="block aspect-[16/9] rounded-lg overflow-hidden mb-2.5"
+                        className="relative block aspect-[16/9] rounded-lg overflow-hidden mb-2.5"
                       >
-                        <img
+                        <Image
                           src={items[0].image}
-                          alt={items[0].name}
-                          className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
+                          alt={items[0].name || "Category news"}
+                          fill
+                          sizes="(max-width: 768px) 100vw, (max-width: 1024px) 50vw, 33vw"
+                          className="object-cover transition-transform duration-300 group-hover:scale-105"
                         />
                       </Link>
                     )}

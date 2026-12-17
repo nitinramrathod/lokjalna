@@ -1,5 +1,6 @@
 import React from "react";
 import Link from "next/link";
+import Image from "next/image";
 import { Flame, TrendingUp } from "lucide-react";
 import Container from "@/components/ui/Container";
 import { getArticleUrl } from "@/components/news/NewsCard";
@@ -33,12 +34,14 @@ export default function PopularNewsSection({ popular = [], latest = [] }) {
                   {item.image && (
                     <Link
                       href={getArticleUrl(item)}
-                      className="w-28 h-20 sm:w-36 sm:h-24 rounded-lg overflow-hidden shrink-0 bg-paper-subtle"
+                      className="relative w-28 h-20 sm:w-36 sm:h-24 rounded-lg overflow-hidden shrink-0 bg-paper-subtle"
                     >
-                      <img
+                      <Image
                         src={item.image}
-                        alt={item.name}
-                        className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
+                        alt={item.name || "Latest news"}
+                        fill
+                        sizes="(max-width: 640px) 112px, 144px"
+                        className="object-cover transition-transform duration-300 group-hover:scale-105"
                       />
                     </Link>
                   )}

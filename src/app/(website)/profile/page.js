@@ -2,6 +2,7 @@
 
 import React, { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
+import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
 import {
@@ -355,9 +356,12 @@ export default function ReaderProfilePage() {
             <div className="flex flex-col sm:flex-row sm:items-center gap-5">
               {/* Avatar with Edit Icon directly on avatar */}
               <div className="relative w-24 h-24 shrink-0 group">
-                <img
+                <Image
                   src={avatarSrc}
                   alt={user?.name || "Reader"}
+                  width={96}
+                  height={96}
+                  unoptimized
                   referrerPolicy="no-referrer"
                   onError={() => setAvatarFailed(true)}
                   className="w-24 h-24 rounded-full object-cover border-4 border-white dark:border-zinc-800 shadow-lg"
@@ -552,11 +556,15 @@ export default function ReaderProfilePage() {
                         className="flex gap-4 p-4 rounded-2xl border border-zinc-200/80 dark:border-zinc-700/70 bg-white/70 dark:bg-zinc-950/40 shadow-sm"
                       >
                         {item.image && (
-                          <img
-                            src={item.image}
-                            alt={item.name}
-                            className="w-24 h-24 object-cover rounded-xl shrink-0"
-                          />
+                          <div className="relative w-24 h-24 rounded-xl overflow-hidden shrink-0">
+                            <Image
+                              src={item.image}
+                              alt={item.name || "Saved news"}
+                              fill
+                              sizes="96px"
+                              className="object-cover"
+                            />
+                          </div>
                         )}
                         <div className="flex-1 min-w-0 flex flex-col justify-between">
                           <div>

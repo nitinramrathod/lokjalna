@@ -2,6 +2,7 @@
 
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
+import Image from "next/image";
 import { Calendar, Loader2, MapPin } from "lucide-react";
 import Container from "@/components/ui/Container";
 import { getStates, getDistricts, getSubDistricts } from "@/utils/services/location.services";
@@ -156,11 +157,13 @@ export default function RegionalNewsExplorer({ initialItems = [] }) {
                 className="group rounded-xl border border-rule bg-paper-card overflow-hidden flex flex-col"
               >
                 {item.image && (
-                  <Link href={getArticleUrl(item)} className="block aspect-[16/9] overflow-hidden">
-                    <img
+                  <Link href={getArticleUrl(item)} className="relative block aspect-[16/9] overflow-hidden">
+                    <Image
                       src={item.image}
-                      alt={item.name}
-                      className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
+                      alt={item.name || "Regional news"}
+                      fill
+                      sizes="(max-width: 768px) 100vw, (max-width: 1024px) 50vw, 33vw"
+                      className="object-cover transition-transform duration-300 group-hover:scale-105"
                     />
                   </Link>
                 )}

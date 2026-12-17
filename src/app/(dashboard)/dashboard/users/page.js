@@ -1,5 +1,6 @@
 "use client";
 import React, { useCallback, useEffect, useState } from "react";
+import Image from "next/image";
 import { Search } from "lucide-react";
 import AddUser from "@/components/dashboard/AddUser";
 import DeleteButton from "@/components/dashboard/common";
@@ -139,7 +140,7 @@ export default function UsersList() {
               {(pagination.page - 1) * pagination.limit + index + 1}
             </td>
             <td>
-              <img
+              <Image
                 src={
                   item?.image ||
                   `https://ui-avatars.com/api/?name=${encodeURIComponent(
@@ -147,6 +148,9 @@ export default function UsersList() {
                   )}&background=B91C1C&color=fff`
                 }
                 alt={item?.name || "User"}
+                width={36}
+                height={36}
+                unoptimized
                 referrerPolicy="no-referrer"
                 className="h-9 w-9 rounded-full object-cover border border-rule"
               />

@@ -1,5 +1,6 @@
 import React from "react";
 import Link from "next/link";
+import Image from "next/image";
 import { Calendar, MapPin, User } from "lucide-react";
 import Container from "@/components/ui/Container";
 import { getArticleUrl } from "@/components/news/NewsCard";
@@ -36,11 +37,13 @@ export default function RelatedArticlesSection({ items = [] }) {
           {lead && (
             <article className="lg:col-span-6 group rounded-2xl border border-rule bg-paper overflow-hidden flex flex-col">
               {lead.image && (
-                <Link href={getArticleUrl(lead)} className="block overflow-hidden aspect-[16/9]">
-                  <img
+                <Link href={getArticleUrl(lead)} className="relative block overflow-hidden aspect-[16/9]">
+                  <Image
                     src={lead.image}
-                    alt={lead.name}
-                    className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
+                    alt={lead.name || "Related story"}
+                    fill
+                    sizes="(max-width: 1024px) 100vw, 50vw"
+                    className="object-cover transition-transform duration-300 group-hover:scale-105"
                   />
                 </Link>
               )}
@@ -93,11 +96,13 @@ export default function RelatedArticlesSection({ items = [] }) {
                   className="group rounded-xl border border-rule bg-paper overflow-hidden flex flex-col"
                 >
                   {item.image && (
-                    <Link href={getArticleUrl(item)} className="block aspect-[16/10] overflow-hidden">
-                      <img
+                    <Link href={getArticleUrl(item)} className="relative block aspect-[16/10] overflow-hidden">
+                      <Image
                         src={item.image}
-                        alt={item.name}
-                        className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
+                        alt={item.name || "Related story"}
+                        fill
+                        sizes="(max-width: 640px) 100vw, 25vw"
+                        className="object-cover transition-transform duration-300 group-hover:scale-105"
                       />
                     </Link>
                   )}

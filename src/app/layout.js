@@ -1,7 +1,9 @@
+import React, { Suspense } from "react";
 import localFont from "next/font/local";
 import { Newsreader, Plus_Jakarta_Sans, Noto_Sans_Devanagari } from "next/font/google";
 import ThemeProvider from "@/components/theme/ThemeProvider";
 import ScrollToTop from "@/components/ui/ScrollToTop";
+import TopProgressBar from "@/components/ui/TopProgressBar";
 import { SITE_URL } from "@/utils/constants/jalna.constant";
 import Script from "next/script";
 import "./globals.css";
@@ -106,6 +108,9 @@ export default function RootLayout({ children }) {
           </>
         )}
         <ThemeProvider>
+          <Suspense fallback={null}>
+            <TopProgressBar />
+          </Suspense>
           {children}
           <ScrollToTop />
         </ThemeProvider>

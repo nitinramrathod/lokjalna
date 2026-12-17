@@ -286,9 +286,12 @@ export default function Navigation() {
               className="flex h-9 w-9 items-center justify-center overflow-hidden rounded-full border border-rule bg-brand text-sm font-bold text-white transition-transform hover:scale-105"
             >
               {user?.image ? (
-                <img
+                <Image
                   src={user.image}
                   alt={user.name || "User"}
+                  width={36}
+                  height={36}
+                  unoptimized
                   referrerPolicy="no-referrer"
                   className="h-full w-full object-cover"
                 />
@@ -561,6 +564,7 @@ export default function Navigation() {
                     <Link
                       key={link.href}
                       href={link.href}
+                      onClick={() => setMobileOpen(false)}
                       className={`flex items-center justify-between py-3 text-base font-semibold ${
                         isActive ? "text-brand" : "text-ink"
                       }`}
@@ -575,6 +579,7 @@ export default function Navigation() {
               <div className="pt-1">
                 <Link
                   href={user?.initial ? "/dashboard" : "/login"}
+                  onClick={() => setMobileOpen(false)}
                   className="flex h-11 w-full items-center justify-center gap-2 rounded-lg bg-ink text-sm font-semibold text-white"
                 >
                   {user?.initial ? (

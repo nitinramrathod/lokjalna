@@ -1,6 +1,7 @@
 "use client";
 import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import Image from "next/image";
 import { usePathname, useRouter } from "next/navigation";
 import { ExternalLink, Menu, ChevronRight, User, LogOut } from "lucide-react";
 import Sidebar from "./sidebar/Sidebar";
@@ -154,9 +155,12 @@ export default function LayoutWrapper({ children }) {
                   className="flex items-center gap-2 rounded-full border border-rule bg-paper p-1 transition-colors hover:border-brand sm:pr-3"
                 >
                   {user.image ? (
-                    <img
+                    <Image
                       src={user.image}
                       alt={user.name}
+                      width={28}
+                      height={28}
+                      unoptimized
                       referrerPolicy="no-referrer"
                       className="h-7 w-7 rounded-full object-cover"
                     />
@@ -179,9 +183,12 @@ export default function LayoutWrapper({ children }) {
                   <div className="absolute right-0 z-50 mt-2 w-64 overflow-hidden rounded-xl border border-rule bg-paper-card p-1.5 shadow-editorial-lg">
                     <div className="flex items-center gap-3 border-b border-rule/70 px-3 py-2.5">
                       {user.image ? (
-                        <img
+                        <Image
                           src={user.image}
                           alt={user.name}
+                          width={36}
+                          height={36}
+                          unoptimized
                           referrerPolicy="no-referrer"
                           className="h-9 w-9 shrink-0 rounded-full object-cover border border-rule"
                         />
