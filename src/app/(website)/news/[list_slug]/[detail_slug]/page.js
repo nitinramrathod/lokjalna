@@ -36,6 +36,19 @@ async function resolveArticle(detailSlug) {
   return null;
 }
 
+function toWhatsAppOgImage(rawUrl) {
+  if (!rawUrl || typeof rawUrl !== "string") {
+    return `${SITE_URL}/images/jalna-lokjyot.png`;
+  }
+  const abs = rawUrl.startsWith("/") ? `${SITE_URL}${rawUrl}` : rawUrl;
+  if (abs.includes("res.cloudinary.com") && abs.includes("/image/upload/")) {
+    return abs
+      .replace("/image/upload/", "/image/upload/f_jpg,q_80,w_1200,h_630,c_fill/")
+      .replace(/\.(webp|avif|png)(\?.*)?$/i, ".jpg$2");
+  }
+  return abs;
+}
+
 export const generateMetadata = async ({ params }) => {
   const { list_slug, detail_slug } = await params;
   try {
@@ -46,6 +59,7 @@ export const generateMetadata = async ({ params }) => {
     )}/${encodeURIComponent(data?.slug || detail_slug)}`;
     const title = data?.seoTitle || data?.name || "Article";
     const description = data?.seoDescription || data?.short_description || "";
+    const ogImageUrl = toWhatsAppOgImage(data?.image);
 
     return {
       title,
@@ -64,24 +78,24 @@ export const generateMetadata = async ({ params }) => {
         description,
         publishedTime: data?.publish_date,
         modifiedTime: data?.updatedAt || data?.publish_date,
-        images: data?.image
-          ? [
-              {
-                url: data.image,
-                width: 1200,
-                height: 630,
-                alt: data?.name,
-              },
-            ]
-          : undefined,
+        images: [
+          {
+            url: ogImageUrl,
+            secureUrl: ogImageUrl,
+            type: ogImageUrl.endsWith(".png") ? "image/png" : "image/jpeg",
+            width: 1200,
+            height: 630,
+            alt: data?.name || title,
+          },
+        ],
         siteName: "जालना लोकज्योत",
       },
       twitter: {
         card: "summary_large_image",
         site: "@jalnalokjyot",
-        title: data?.name,
-        description: data?.short_description,
-        images: data?.image ? [data.image] : undefined,
+        title,
+        description,
+        images: [ogImageUrl],
       },
     };
   } catch {
@@ -107,7 +121,7 @@ export default async function NewsDetail({ params }) {
   }
 
   try {
-    const relatedRes = await getRelatedNews(detail_slug, 6);
+    const relatedRes = await getRelatedNews(data?._id || detail_slug, 6);
     relatedList = (relatedRes?.data || []).filter(
       (item) => item?._id !== data?._id && item?.slug !== detail_slug
     );

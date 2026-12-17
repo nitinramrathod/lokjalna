@@ -1,7 +1,7 @@
 "use client";
 import React, { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
-import { Search } from "lucide-react";
+import { Bookmark, Eye, Heart, Search } from "lucide-react";
 import Table from "@/components/dashboard/table/Table";
 import Badge from "@/components/ui/Badge";
 import NewsRowActions from "@/components/dashboard/NewsRowActions";
@@ -18,10 +18,12 @@ import {
 
 const ARTICLES_HEADER = [
   { title: "Sr. No.", minWidth: "70px" },
-  { title: "Title", minWidth: "280px" },
+  { title: "Image", minWidth: "76px" },
+  { title: "Title", minWidth: "260px" },
   { title: "Author", minWidth: "140px" },
   { title: "Publish Date", minWidth: "120px" },
   { title: "Category", minWidth: "130px" },
+  { title: "Engagement", minWidth: "150px" },
   { title: "Status", minWidth: "100px" },
   { title: "Actions", minWidth: "160px" },
 ];
@@ -224,6 +226,19 @@ export default function ArticlesList() {
           <td>
             <Link
               href={`/dashboard/articles/${item?._id}`}
+              className="block h-9 w-12 overflow-hidden rounded border border-rule bg-paper"
+            >
+              <img
+                src={item?.image || "/images/placeholders/card-placeholder.png"}
+                alt={item?.name || "Article thumbnail"}
+                className="h-full w-full object-cover"
+                loading="lazy"
+              />
+            </Link>
+          </td>
+          <td>
+            <Link
+              href={`/dashboard/articles/${item?._id}`}
               className="line-clamp-2 font-semibold text-ink hover:text-brand hover:underline"
             >
               {item?.name || "--"}
@@ -232,6 +247,22 @@ export default function ArticlesList() {
           <td>{item?.author_name || "--"}</td>
           <td className="tabular-nums">{formatShortDate(item?.publish_date)}</td>
           <td>{item?.category?.name || "--"}</td>
+          <td>
+            <div className="flex items-center gap-3 text-xs font-medium text-ink-muted tabular-nums">
+              <span className="inline-flex items-center gap-1" title="Views">
+                <Eye className="h-3.5 w-3.5 text-sky-600 dark:text-sky-400" />
+                {Number(item?.views ?? 0).toLocaleString()}
+              </span>
+              <span className="inline-flex items-center gap-1" title="Likes">
+                <Heart className="h-3.5 w-3.5 text-rose-600 dark:text-rose-400" />
+                {Number(item?.likesCount ?? 0).toLocaleString()}
+              </span>
+              <span className="inline-flex items-center gap-1" title="Saved">
+                <Bookmark className="h-3.5 w-3.5 text-amber-600 dark:text-amber-400" />
+                {Number(item?.saveCount ?? 0).toLocaleString()}
+              </span>
+            </div>
+          </td>
           <td>
             <div className="flex flex-wrap items-center gap-1.5">
               <Badge tone={item?.status === "active" ? "success" : "warning"}>
