@@ -1,10 +1,13 @@
 "use client";
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { ExternalLink, Menu, ChevronRight, User } from "lucide-react";
+import { ExternalLink, Menu, ChevronRight, User, LogOut } from "lucide-react";
 import Sidebar from "./sidebar/Sidebar";
 import NotificationBell from "@/components/notifications/NotificationBell";
+import SignOutModal from "@/components/auth/SignOutModal";
+import { clearToken, clearUser } from "@/utils/helper/localStorage";
+import { logoutUser } from "@/utils/services/auth.services";
 import useAuth from "@/utils/helper/useAuth";
 
 const ADMIN_ONLY_PREFIXES = [
@@ -26,9 +29,31 @@ const EDITORIAL_PREFIXES = [
 export default function LayoutWrapper({ children }) {
   const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [userMenuOpen, setUserMenuOpen] = useState(false);
+  const [signOutOpen, setSignOutOpen] = useState(false);
+  const [signingOut, setSigningOut] = useState(false);
+  const userMenuRef = useRef(null);
   const pathname = usePathname();
   const router = useRouter();
   const user = useAuth();
+
+  useEffect(() => {
+    const onOutside = (e) => {
+      if (userMenuRef.current && !userMenuRef.current.contains(e.target)) {
+        setUserMenuOpen(false);
+      }
+    };
+    document.addEventListener("mousedown", onOutside);
+    return () => document.removeEventListener("mousedown", onOutside);
+  }, []);
+
+  const confirmLogOut = async () => {
+    setSigningOut(true);
+    await logoutUser();
+    clearToken();
+    clearUser();
+    window.location.href = "/";
+  };
 
   useEffect(() => {
     const role = user?.role;
@@ -120,18 +145,101 @@ export default function LayoutWrapper({ children }) {
             </Link>
 
             {user?.name && (
-              <div className="flex items-center gap-2 rounded-full border border-rule bg-paper py-1 pl-1 pr-3">
-                <span className="flex h-7 w-7 items-center justify-center rounded-full bg-brand text-xs font-bold text-white">
-                  {user.name.charAt(0).toUpperCase()}
-                </span>
-                <div className="hidden text-left sm:block">
-                  <p className="text-xs font-semibold leading-none text-ink">
-                    {user.name}
-                  </p>
-                  <p className="mt-0.5 text-[10px] uppercase tracking-wider text-ink-muted">
-                    {user.role || "Editor"}
-                  </p>
-                </div>
+              <div ref={userMenuRef} className="relative">
+                <button
+                  type="button"
+                  onClick={() => setUserMenuOpen((p) => !p)}
+                  aria-label="Open account menu"
+                  aria-expanded={userMenuOpen}
+                  className="flex items-center gap-2 rounded-full border border-rule bg-paper p-1 transition-colors hover:border-brand sm:pr-3"
+                >
+                  {user.image ? (
+                    <img
+                      src={user.image}
+                      alt={user.name}
+                      referrerPolicy="no-referrer"
+                      className="h-7 w-7 rounded-full object-cover"
+                    />
+                  ) : (
+                    <span className="flex h-7 w-7 items-center justify-center rounded-full bg-brand text-xs font-bold text-white">
+                      {user.name.charAt(0).toUpperCase()}
+                    </span>
+                  )}
+                  <div className="hidden text-left sm:block">
+                    <p className="text-xs font-semibold leading-none text-ink">
+                      {user.name}
+                    </p>
+                    <p className="mt-0.5 text-[10px] uppercase tracking-wider text-ink-muted">
+                      {user.role || "Editor"}
+                    </p>
+                  </div>
+                </button>
+
+                {userMenuOpen && (
+                  <div className="absolute right-0 z-50 mt-2 w-64 overflow-hidden rounded-xl border border-rule bg-paper-card p-1.5 shadow-editorial-lg">
+                    <div className="flex items-center gap-3 border-b border-rule/70 px-3 py-2.5">
+                      {user.image ? (
+                        <img
+                          src={user.image}
+                          alt={user.name}
+                          referrerPolicy="no-referrer"
+                          className="h-9 w-9 shrink-0 rounded-full object-cover border border-rule"
+                        />
+                      ) : (
+                        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-brand text-sm font-bold text-white">
+                          {user.name.charAt(0).toUpperCase()}
+                        </span>
+                      )}
+                      <div className="min-w-0">
+                        <p className="truncate text-xs font-bold text-ink">
+                          {user.name}
+                        </p>
+                        {user.email && (
+                          <p className="truncate text-[11px] text-ink-muted">
+                            {user.email}
+                          </p>
+                        )}
+                        <span className="mt-1 inline-block rounded-full bg-brand/10 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-brand">
+                          {user.role === "publisher" ? "writer" : user.role || "Editor"}
+                        </span>
+                      </div>
+                    </div>
+
+                    <div className="py-1">
+                      <Link
+                        href="/profile"
+                        onClick={() => setUserMenuOpen(false)}
+                        className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-xs font-medium text-ink transition-colors hover:bg-paper-subtle hover:text-brand"
+                      >
+                        <User className="h-3.5 w-3.5 text-brand" />
+                        <span>Reader Dashboard</span>
+                      </Link>
+                      <Link
+                        href="/"
+                        target="_blank"
+                        onClick={() => setUserMenuOpen(false)}
+                        className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-xs font-medium text-ink transition-colors hover:bg-paper-subtle hover:text-brand"
+                      >
+                        <ExternalLink className="h-3.5 w-3.5 text-ink-muted" />
+                        <span>View Site</span>
+                      </Link>
+                    </div>
+
+                    <div className="my-1 border-t border-rule/70" />
+
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setUserMenuOpen(false);
+                        setSignOutOpen(true);
+                      }}
+                      className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-xs font-medium text-red-600 transition-colors hover:bg-red-50 dark:hover:bg-red-950/30"
+                    >
+                      <LogOut className="h-3.5 w-3.5" />
+                      <span>Logout</span>
+                    </button>
+                  </div>
+                )}
               </div>
             )}
           </div>
@@ -141,6 +249,13 @@ export default function LayoutWrapper({ children }) {
           {children}
         </main>
       </div>
+
+      <SignOutModal
+        open={signOutOpen}
+        loading={signingOut}
+        onClose={() => setSignOutOpen(false)}
+        onConfirm={confirmLogOut}
+      />
     </div>
   );
 }
